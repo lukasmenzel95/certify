@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GCP ACE Practice Quiz</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="dot dot-blue"></span><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span>
+    <h1>ACE Practice Quiz</h1>
+  </div>
+  <nav class="tabs">
+    <button class="tab-btn active" data-view="home">Practice</button>
+    <button class="tab-btn" data-view="stats">Stats</button>
+    <button class="tab-btn" data-view="bank">Question Bank</button>
+  </nav>
+  <span id="syncIndicator" class="sync-indicator hidden"></span>
+  <button id="themeToggle" class="icon-btn" title="Toggle dark mode">🌙</button>
+</header>
+
+<main id="app">
+
+  <div id="storageWarning" class="warning-banner hidden">
+    ⚠️ This browser is blocking local storage for this file, so progress won't survive closing the tab.
+    Use <strong>Export</strong> on the Stats tab before you close, and <strong>Import</strong> next time — or open this
+    file through a local server instead of double-clicking it.
+  </div>
+
+  <!-- ================= LOGIN ================= -->
+  <section id="view-login" class="view">
+    <div class="card login-card">
+      <h2>Sign in</h2>
+      <p class="muted">Enter any name and a 4-digit PIN. First time you use a name, it's registered with that PIN; after that, the same PIN is required to load that name's progress.</p>
+      <form id="loginForm">
+        <div class="field-row">
+          <label for="loginName">Name</label>
+          <input type="text" id="loginName" autocomplete="username" maxlength="60" required>
+        </div>
+        <div class="field-row">
+          <label for="loginPin">4-digit PIN</label>
+          <input type="password" id="loginPin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required>
+        </div>
+        <p id="loginError" class="error-msg hidden"></p>
+        <button type="submit" id="loginSubmitBtn" class="primary-btn">Enter →</button>
+      </form>
+      <p class="hint">This PIN just keeps your practice history separate from other people using this app — it's not meant to protect sensitive data.</p>
+    </div>
+  </section>
+
+  <!-- ================= HOME / SETUP ================= -->
+  <section id="view-home" class="view hidden">
+    <div class="card setup-card">
+      <h2>Start a practice run</h2>
+      <p class="muted">Bank: <span id="bankCount">0</span> questions across <span id="topicCount">0</span> topics. Google-exam scenario style, plus a few multi-select / true-false questions for variety.</p>
+
+      <div class="setup-row">
+        <label for="numQuestions">Questions in this run</label>
+        <input type="number" id="numQuestions" min="10" max="125" value="15">
+      </div>
+
+      <div class="setup-row">
+        <label>Mode</label>
+        <div class="mode-grid">
+          <button class="mode-btn active" data-mode="random">🎲 Random Mix</button>
+          <button class="mode-btn" data-mode="weak">🎯 Weak Topics</button>
+          <button class="mode-btn" data-mode="missed">🔁 Previously Missed</button>
+          <button class="mode-btn" data-mode="unseen">🆕 Unseen First</button>
+        </div>
+        <p class="hint" id="modeHint">Pulls a random mix from every selected topic.</p>
+      </div>
+
+      <div class="setup-row">
+        <label>Topics <button id="topicAllBtn" class="link-btn">select all</button> / <button id="topicNoneBtn" class="link-btn">clear</button></label>
+        <div id="topicFilters" class="topic-filter-grid"></div>
+      </div>
+
+      <button id="startBtn" class="primary-btn">Start Quiz →</button>
+    </div>
+  </section>
+
+  <!-- ================= QUIZ ================= -->
+  <section id="view-quiz" class="view hidden">
+    <div class="quiz-header">
+      <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+      <div class="quiz-meta">
+        <span id="qPosition">Question 1 / 10</span>
+        <span id="qTopicBadge" class="badge"></span>
+        <span id="qScoreLive">Score: 0/0</span>
+      </div>
+    </div>
+
+    <div class="card question-card">
+      <p id="qTypeHint" class="type-hint"></p>
+      <h2 id="qText"></h2>
+      <div id="qOptions" class="options"></div>
+
+      <div id="qExplainBox" class="explain-box hidden">
+        <div id="qResultBanner" class="result-banner"></div>
+        <p id="qExplainText"></p>
+      </div>
+
+      <div class="quiz-actions">
+        <button id="backBtn" class="secondary-btn" disabled>← Back</button>
+        <button id="skipBtn" class="secondary-btn">Skip →</button>
+        <button id="checkBtn" class="primary-btn">Check Answer</button>
+        <button id="nextBtn" class="primary-btn hidden">Next Question →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RESULTS ================= -->
+  <section id="view-results" class="view hidden">
+    <div class="card results-card">
+      <h2>Run complete 🎉</h2>
+      <div id="resultsScore" class="big-score"></div>
+      <div id="resultsBreakdown" class="topic-breakdown"></div>
+      <div class="quiz-actions">
+        <button id="reviewMissedBtn" class="primary-btn">Review what I missed</button>
+        <button id="newRunBtn" class="secondary-btn">New run</button>
+        <button id="toStatsBtn" class="secondary-btn">View stats</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= STATS ================= -->
+  <section id="view-stats" class="view hidden">
+    <div class="who-row">
+      <span>Signed in as <strong id="loggedInAs"></strong></span>
+      <button id="logoutBtn" class="link-btn">Switch user / log out</button>
+    </div>
+    <div class="stats-grid">
+      <div class="card stat-card">
+        <div class="stat-num" id="statTotalAttempts">0</div>
+        <div class="stat-label">Questions answered</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-num" id="statAccuracy">0%</div>
+        <div class="stat-label">Overall accuracy</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-num" id="statRuns">0</div>
+        <div class="stat-label">Quiz runs completed</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-num" id="statMastered">0</div>
+        <div class="stat-label">Questions mastered (3+ correct in a row)</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-num" id="statSkipped">0</div>
+        <div class="stat-label">Questions skipped</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Accuracy by topic <span class="hint">(lowest first — these need review)</span></h3>
+      <div id="topicStatsList" class="topic-stats-list"></div>
+    </div>
+
+    <div class="card">
+      <h3>Questions you get wrong most often</h3>
+      <div id="missedList" class="missed-list"></div>
+      <button id="practiceMissedFromStats" class="primary-btn small-btn">Practice these now</button>
+    </div>
+
+    <div class="card">
+      <h3>Recent runs</h3>
+      <div id="runsHistory" class="runs-history"></div>
+    </div>
+
+    <div class="backup-row">
+      <button id="exportBtn" class="secondary-btn small-btn">⬇ Export progress (.json)</button>
+      <label class="secondary-btn small-btn import-label">
+        ⬆ Import progress
+        <input type="file" id="importInput" accept="application/json" hidden>
+      </label>
+    </div>
+    <button id="resetStatsBtn" class="danger-link">Reset all stats &amp; history</button>
+  </section>
+
+  <!-- ================= QUESTION BANK BROWSER ================= -->
+  <section id="view-bank" class="view hidden">
+    <div class="card">
+      <h2>Question Bank</h2>
+      <p class="muted">Browse every question in the bank, grouped by topic. Answers hidden until you click a question.</p>
+      <div id="bankList"></div>
+    </div>
+  </section>
+
+</main>
+
+<script src="questions.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
