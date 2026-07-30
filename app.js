@@ -412,7 +412,8 @@ function renderQuestion(){
   document.getElementById("qPosition").textContent = `Question ${run.index+1} / ${run.questions.length}`;
   document.getElementById("progressFill").style.width = `${(run.index/run.questions.length)*100}%`;
   const topicLabel = (q.tags||[]).map(t=>TOPIC_NAMES[t]||t).join(", ");
-  document.getElementById("qTopicBadge").textContent = topicLabel + (q.official ? " · Official sample" : "");
+  const originLabel = q.official ? " · Official sample" : (q.origin ? ` · ${q.origin}` : "");
+  document.getElementById("qTopicBadge").textContent = topicLabel + originLabel;
 
   const recorded = run.answers.filter(a => a && a.status!=='skipped');
   const correctSoFar = recorded.filter(a=>a.status==='correct').length;
@@ -734,7 +735,8 @@ function renderBank(){
       const item = document.createElement("div");
       item.className = "bank-q";
       const correctText = q.answer.map(i=>String.fromCharCode(65+i)+". "+q.options[i]).join(" | ");
-      item.innerHTML = `<div class="bq-text">${q.official?'<span class="official-tag">OFFICIAL</span>':''}${q.question}</div>
+      const originTag = q.official ? '<span class="official-tag">OFFICIAL</span>' : (q.origin ? `<span class="origin-tag">${q.origin}</span>` : '');
+      item.innerHTML = `<div class="bq-text">${originTag}${q.question}</div>
         <div class="bq-answer">Answer: ${correctText}<br><br>${q.explanation}</div>`;
       item.addEventListener("click", ()=>item.classList.toggle("open"));
       group.appendChild(item);
