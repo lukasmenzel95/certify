@@ -1826,6 +1826,441 @@ const QUESTION_BANK = [
   explanation:"This scales elastically with the 8x surges while spreading load across zones for high availability; manual/fixed-instance App Engine and a single oversized VM can't handle sudden spikes cost-effectively, and a single-zone GKE cluster doesn't protect against a zone-level failure."
 },
 
+// ============ CERTIFICATIONEXAMS.PRO: exam8.html PRACTICE QUESTIONS (continued, 3 more) ============
+{
+  id:"cep8-21", tags:["bigquery-pubsub","cloud-run-functions"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Borealis Retail at mcnz.com is launching a payments service that must ingest purchase events within 2 seconds and sustain about 80,000 messages per minute with at least once delivery. Consumers must scale horizontally independent of producers and the system needs durable buffering during traffic spikes.",
+  options:[
+    "Write transactions into Bigtable and run batch workers that periodically scan for new records",
+    "Publish each transaction to Pub/Sub and process them with autoscaled Cloud Run services as subscribers",
+    "Insert incoming transactions into Cloud SQL and have Compute Engine instances poll for unprocessed rows",
+    "Enqueue each transaction in Cloud Tasks and target an App Engine service to process requests"
+  ],
+  answer:[1],
+  explanation:"Pub/Sub decouples producers from consumers, buffers durably during spikes, and provides at-least-once delivery at high throughput, while Cloud Run subscribers can scale independently to match load, meeting the 2-second target. Bigtable with periodic batch scans adds latency and has no queue semantics or delivery guarantees. Cloud SQL with polling couples producers/consumers, adds contention, and isn't built as a high-throughput queue. Cloud Tasks with App Engine suits rate-limited, request-driven background work rather than high-throughput event streaming, and lacks pub/sub fan-out semantics."
+},
+{
+  id:"cep8-22", tags:["apis-quotas-billing"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Bluemont Retail plans to launch a new analytics platform using BigQuery, Cloud Storage, and Cloud Run. Leadership wants a 90-day cost projection before approving the budget, and the estimate must be produced without deploying any of the workloads.",
+  options:[
+    "Send your architecture and usage notes to Google Cloud Support and request a monthly cost estimate",
+    "Run a limited rollout for 10 days and use Cloud Billing Reports to extrapolate a three month total",
+    "Enter your planned services and expected usage into the Google Cloud Pricing Calculator and save the monthly estimate",
+    "Read pricing pages for each product and build a Google Sheet that sums the monthly costs by service"
+  ],
+  answer:[2],
+  explanation:"The Pricing Calculator lets you model expected usage of BigQuery, Cloud Storage, and Cloud Run without deploying anything, producing a shareable estimate consistent with Google's own pricing. Support doesn't produce custom architecture cost estimates as a standard service. Running even a short trial deployment contradicts the 'no deployment' requirement and a brief sample can misrepresent steady-state costs. Manually compiling prices from documentation into a spreadsheet is slow and error-prone, and easily misses discounts, free tiers, and nuances like egress pricing."
+},
+{
+  id:"cep8-23", tags:["app-engine","vpc-networking"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Alpine Outfitters is moving three customer-facing web apps to Google App Engine, but leadership insists on keeping the existing database on-premises, reachable via private connectivity, with minimal code changes required to the apps.",
+  options:[
+    "Configure the apps in App Engine Standard and use Cloud VPN to connect to the on premises database",
+    "Configure the apps in App Engine Flexible and rely on Cloud Router to connect to the on premises database",
+    "Configure the apps in App Engine Flexible and use Cloud VPN to connect to the on premises database",
+    "Migrate the services to Cloud Run and use Cloud VPN to connect to the on premises database"
+  ],
+  answer:[2],
+  explanation:"App Engine Flexible runs inside your VPC, so pairing it with Cloud VPN gives private routing to the on-premises database with little to no code change. App Engine Standard doesn't run inside your VPC by default and can't reach on-prem networks over VPN without a Serverless VPC Access connector, and its runtime constraints can force code changes for long-lived connections. Cloud Router only exchanges routes; it doesn't establish a tunnel, so it still needs a VPN or Interconnect underneath to carry traffic. Cloud Run could also work via a VPC connector plus VPN, but the requirement was specifically to move the apps to App Engine, and Cloud Run's execution model can itself force additional code changes."
+},
+
+// ============ CERTIFICATIONEXAMS.PRO: exam4.html PRACTICE QUESTIONS (33) ============
+{
+  id:"cep4-01", tags:["instance-groups"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"mcnz.com runs a stateless web service on Compute Engine in us-east1 and it must keep serving requests if any one zone in the region fails.",
+  options:[
+    "Build an instance template and manually launch identical VMs in different zones",
+    "Place instances in one region behind a global external HTTP load balancer",
+    "Create a regional managed instance group that spreads VMs across multiple zones in the region",
+    "Run several instances in one zonal managed instance group"
+  ],
+  answer:[2],
+  explanation:"A regional managed instance group spreads identical instances across multiple zones in the region, so the service keeps running if any single zone in us-east1 fails, and it also supports autohealing and autoscaling. Manually launching VMs across zones works initially but isn't self-healing or auto-scaling, so it doesn't reliably maintain capacity after a failure. Putting zonal backends behind a global load balancer doesn't survive a zone failure unless the backends themselves are already spread regionally. A single zonal managed instance group is confined to one zone, so that zone failing takes the whole service down."
+},
+{
+  id:"cep4-02", tags:["vpc-networking"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"You created a custom mode VPC at CoralPeak Studios and plan to add two subnets, one in us-central1 and another in asia-southeast2. The VPC was created without issues but an error appears when creating the second subnet.",
+  options:[
+    "Shared VPC was not enabled in the host project before attempting to create the subnet",
+    "Google Cloud prevents subnets from spanning multiple regions within one VPC",
+    "The CIDR range selected for the asia-southeast2 subnet overlaps with the CIDR range already used by the us-central1 subnet",
+    "You did not enable IP forwarding on the VPC"
+  ],
+  answer:[2],
+  explanation:"A single VPC can have multiple regional subnets, but their primary and secondary IP ranges must be unique across the whole VPC, so an overlapping CIDR range is the most likely cause of the subnet-creation error. A VPC is global and fully supports subnets in multiple regions, so region-spanning itself isn't blocked. IP forwarding is an instance-level setting for VM traffic forwarding, unrelated to subnet creation. Shared VPC governs cross-project network sharing, not the ability to add a regional subnet within a single project's VPC."
+},
+{
+  id:"cep4-03", tags:["load-balancing"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"At mcnz.com you manage a public web service and leadership requires that a complete failure of one region must not take the service offline. Traffic should automatically shift to healthy capacity in another region without manual steps and with only brief interruption.",
+  options:[
+    "Use a regional external Application Load Balancer in one region and rely on multi zonal redundancy",
+    "Configure an external Application Load Balancer with a global frontend and backend services in two regions with health checks for automatic failover",
+    "Set up Cloud DNS with two A records and a 30 second TTL to switch traffic between regional IPs during outages",
+    "Serve the site from a dual region Cloud Storage bucket behind Cloud CDN"
+  ],
+  answer:[1],
+  explanation:"A global external Application Load Balancer with backends in two regions and health checks automatically detects an unhealthy region and shifts traffic elsewhere with minimal interruption and no manual steps. A regional load balancer with only multi-zonal redundancy still goes fully down if the entire region fails. DNS failover with low TTLs is unreliable because resolvers and clients can cache answers longer than the TTL, and there are no health checks to actively remove a failed endpoint. A dual-region bucket behind Cloud CDN suits static content but doesn't provide compute-based backends or health-check-driven failover for a dynamic service."
+},
+{
+  id:"cep4-04", tags:["data-analytics-etl"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"An analytics team at Riverton Media runs nightly Spark jobs on Dataproc where each worker processes a shard taking about 75 minutes. After enabling a policy to scale in idle workers after 10 minutes, total job run time increased. They want to reduce compute costs without lengthening the end-to-end duration.",
+  options:[
+    "Use Dataproc secondary workers backed by preemptible VMs",
+    "Reduce the worker machine type to a smaller vCPU and memory configuration",
+    "Increase the Dataproc graceful decommissioning timeout to exceed 75 minutes",
+    "Enable Spark dynamic allocation for executors"
+  ],
+  answer:[2],
+  explanation:"Raising the graceful decommissioning timeout above 75 minutes prevents workers from being force-removed mid-task during scale-in, preserving cost savings from autoscaling without extending overall job duration, since the current short drain window is what's killing in-progress tasks. Preemptible secondary workers can still be reclaimed mid-task, risking recomputation and longer runs, and doesn't fix the drain-window issue. Smaller machine types would slow each shard and likely extend the job. Spark dynamic allocation adjusts executor counts within the app but doesn't control cluster scale-in behavior or the decommission drain window."
+},
+{
+  id:"cep4-05", tags:["vpc-networking"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"A regional retail analytics firm runs three core services in its own data center and plans to burst into Google Compute Engine during seasonal peaks. Cloud VMs and on-prem systems must communicate using private RFC1918 addresses rather than public IPs.",
+  options:[
+    "Migrate all applications entirely to Compute Engine because hybrid networking is unsafe",
+    "Use Shared VPC in a new host project to attach on-premises subnets so instances can communicate over private addresses",
+    "Create a new VPC in Google Cloud with a distinct RFC1918 range and build Cloud VPN between the data center and the VPC so services can use internal IPs",
+    "Provision Cloud Interconnect without changing IP ranges and add Cloud NAT to handle any address overlaps"
+  ],
+  answer:[2],
+  explanation:"A dedicated VPC with a non-overlapping RFC1918 range, connected to the data center via Cloud VPN, gives both sides private internal-IP connectivity, which matches the hybrid-burst requirement. Migrating everything to the cloud eliminates the on-prem side the firm explicitly wants to keep. Shared VPC only shares networks across Google Cloud projects in the same org; it doesn't extend to on-prem networks, so a VPN or dedicated link is still required. Cloud Interconnect with unresolved overlapping IP ranges won't work for private routing, and Cloud NAT only handles outbound internet egress, not address overlap or inbound private connectivity."
+},
+{
+  id:"cep4-06", tags:["compute-engine"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"A retail analytics team runs a 12 hour batch job that loads CRM exports into a BigQuery dataset named sales_stage using multiple Compute Engine VMs. The workflow tolerates instances being interrupted and resuming from checkpoints, and they want to cut infrastructure costs without redesigning the system.",
+  options:[
+    "Use a Managed Instance Group with autoscaling turned on",
+    "Buy a one year committed use discount for the vCPUs and memory",
+    "Use Compute Engine Spot VMs for the worker instances",
+    "Run only on e2-micro instances"
+  ],
+  answer:[2],
+  explanation:"Spot VMs are built for fault-tolerant, interruption-tolerant workloads like this checkpointed batch job, offering deep discounts versus standard instances while leaving the existing architecture unchanged. A one-year committed use discount suits steady, predictable usage, not an interruption-tolerant batch job, and would lock in a long-term commitment unnecessarily. Autoscaling a managed instance group doesn't itself lower per-instance pricing. Shared-core e2-micro instances lack the CPU/memory for this scale of batch processing and would likely miss the 12-hour window, effectively requiring a redesign."
+},
+{
+  id:"cep4-07", tags:["vpc-networking"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Which Google Cloud feature lets you create private DNS names such as api.corp.example that resolve only for internal services within a VPC?",
+  options:[
+    "Private Service Connect",
+    "Cloud DNS private zone for corp.example with A records to internal IPs",
+    "Service Directory without DNS integration",
+    "Cloud DNS public zone for corp.example"
+  ],
+  answer:[1],
+  explanation:"A Cloud DNS private zone for corp.example, populated with A records pointing to internal IPs, resolves names like api.corp.example only for clients in the VPC networks associated with that zone, without publishing anything to the public internet. Private Service Connect provides private connectivity to services but isn't itself a DNS naming mechanism. Service Directory without DNS integration can register service endpoints but can't answer DNS queries on its own, so it can't provide resolvable private DNS names. A Cloud DNS public zone publishes records to the internet and can't be restricted to internal-only resolution."
+},
+{
+  id:"cep4-08", tags:["gke-kubernetes"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"SkyTrail is migrating a container-based web app to GKE. It has a public frontend and a separate backend API that must not be reachable from the public internet, and the workload must run across three zones in one region to tolerate a zone failure.",
+  options:[
+    "Provision a single zonal GKE cluster and deploy the frontend and backend as separate Deployments and expose the frontend with a Service of type LoadBalancer and expose the backend internally with a Service of type ClusterIP",
+    "Create a regional GKE cluster and run both tiers in one Pod and use one Service of type LoadBalancer to expose the Pod",
+    "Set up a regional GKE cluster and deploy the frontend and backend as distinct Deployments and publish the frontend with a Service of type LoadBalancer and keep the backend private with a Service of type ClusterIP",
+    "Build a regional GKE cluster and configure an HTTP Ingress to route to both the frontend and the backend from a single external IP"
+  ],
+  answer:[2],
+  explanation:"A regional GKE cluster spreads the control plane and nodes across multiple zones in one region, satisfying the zone-failure tolerance requirement, while separate Deployments for each tier allow independent scaling; exposing the frontend via a LoadBalancer Service and the backend via ClusterIP keeps the backend unreachable from the internet. A single zonal cluster can't survive a zone outage. Combining both tiers in one Pod behind one LoadBalancer Service prevents independent scaling and would expose the backend publicly. Routing both services through one Ingress from a single external IP would also expose the backend unless an internal Ingress or extra controls were added, which this option doesn't specify."
+},
+{
+  id:"cep4-09", tags:["bigtable-alloydb-storage"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"mcnz.com is launching a telemetry platform ingesting continuous event data worldwide from connected devices and mobile clients. They need a fully managed database sustaining over 150,000 writes per second while serving recent records with single-digit millisecond latency.",
+  options:[
+    "Cloud Spanner",
+    "Cloud Bigtable",
+    "AlloyDB for PostgreSQL",
+    "Cloud Firestore in Datastore mode"
+  ],
+  answer:[1],
+  explanation:"Cloud Bigtable is a fully managed, horizontally scalable NoSQL database purpose-built for time-series and telemetry workloads, comfortably sustaining well over 150,000 writes per second with single-digit millisecond latency by adding nodes, and its wide-column design with sorted row keys suits modeling event time and device identifiers. Cloud Spanner offers global scale, strong consistency, and SQL, but its relational write path and indexing make it less suited than a wide-column store for this kind of firehose-style ingestion at the very lowest latency. AlloyDB is optimized for PostgreSQL-compatible OLTP with a single primary for writes, limiting horizontal write scaling versus a distributed NoSQL system. Firestore in Datastore mode is a document database meant for transactional documents and simple queries, not sustained high-velocity telemetry ingestion."
+},
+{
+  id:"cep4-10", tags:["cloud-operations"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Which configuration step aligns with recommended Google Cloud governance and security practices across multiple projects?",
+  options:[
+    "Use one shared project for all teams",
+    "Enable and review Cloud Audit Logs across all projects",
+    "Grant the Owner role to all engineers"
+  ],
+  answer:[1],
+  explanation:"Enabling and centrally reviewing Cloud Audit Logs across all projects gives consistent visibility into administrative actions and data access, supporting compliance, incident response, and change tracking, and helping detect misconfigurations or suspicious activity org-wide. Using one shared project for all teams reduces isolation, expands the blast radius of mistakes, complicates billing/quotas, and weakens access boundaries — separate projects per team or workload are recommended instead. Granting Owner to all engineers violates least privilege, since Owner is an overly broad primitive role and engineers should only get the specific roles their responsibilities require."
+},
+{
+  id:"cep4-11", tags:["instance-groups"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"In a regional managed instance group you must roll out an update gradually while maintaining full serving capacity at all times. Which rolling update configuration should you choose?",
+  options:[
+    "Create a new regional managed instance group and shift traffic after health checks pass",
+    "Enable autoscaling and set the minimum replicas to the current size",
+    "Start a rolling update in the Google Cloud console and set Maximum surge to 3 and Maximum unavailable to 0",
+    "Start a rolling update with Maximum surge 0 and Maximum unavailable 2"
+  ],
+  answer:[2],
+  explanation:"Setting maxSurge to 3 and maxUnavailable to 0 adds temporary extra instances during the rollout while guaranteeing no existing instance is taken down before its replacement is ready, so full capacity is maintained throughout. Standing up a brand-new instance group and cutting over traffic adds operational overhead and isn't really a 'rolling update' setting. Adjusting autoscaling minimums doesn't control how the update itself proceeds or prevent instances from being pulled during the rollout. maxSurge 0 with maxUnavailable 2 removes instances from service without adding replacement capacity first, directly reducing capacity during the update."
+},
+{
+  id:"cep4-12", tags:["compute-engine"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"At Northwind Outfitters you manage a Compute Engine VM running a critical API and want it to start again automatically if the system crashes or the host reports an error. Which instance setting should you configure?",
+  options:[
+    "Turn on Deletion protection for the instance",
+    "Enable Automatic restart in the availability policy",
+    "Set On host maintenance to Terminate VM",
+    "Make the VM preemptible by enabling preemptibility"
+  ],
+  answer:[1],
+  explanation:"Automatic restart is the scheduling option that makes Compute Engine bring the VM back up automatically after a crash or host-reported error (non-user-initiated stop), which is exactly what's being asked for. Deletion protection only blocks accidental deletion and has no effect on crash recovery. Setting On host maintenance to Terminate VM changes what happens during planned maintenance (stopping instead of live-migrating) and doesn't provide crash recovery, typically increasing downtime instead. Preemptible (or Spot) VMs can be reclaimed by Google at any time and are not restarted automatically by the platform, making them unsuitable for a critical service."
+},
+{
+  id:"cep4-13", tags:["gke-kubernetes"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"In GKE, what is the recommended way for pricing-api to reliably call inventory-api when inventory-api pods are rescheduled or replaced?",
+  options:[
+    "Run inventory-api as a StatefulSet and connect to pod hostnames",
+    "Expose inventory-api with a ClusterIP Service and use its DNS name",
+    "Create a NodePort Service and call node IPs and the allocated port",
+    "Use a headless Service and connect directly to pod IPs"
+  ],
+  answer:[1],
+  explanation:"A ClusterIP Service provides a stable virtual IP and in-cluster DNS name, and Kubernetes automatically keeps the service's endpoints updated as inventory-api pods are rescheduled, so pricing-api can keep calling the same DNS name and reach healthy pods along with built-in load balancing. Connecting to StatefulSet pod hostnames forces the client to track individual pod identities and bypasses service-level load balancing; StatefulSets are meant for workloads needing stable identity/storage, not general service discovery. A NodePort Service is meant for external access via node IPs, complicating in-cluster calls since node membership changes and not every node runs the pod. A headless Service returns individual pod IPs without a virtual IP, pushing load balancing and IP-churn handling onto the client unnecessarily."
+},
+{
+  id:"cep4-14", tags:["cloud-operations"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Clearbrook Media operates Compute Engine across seven Google Cloud projects and wants a scalable, automated way to find idle or underutilized VM instances and to guide optimization actions across all projects.",
+  options:[
+    "Export Cloud Billing data and instance metrics to BigQuery and analyze them with Dataflow to produce an underutilization report",
+    "Build a Metrics Scope that spans all projects and configure Cloud Monitoring dashboards and alerts to flag low utilization",
+    "Turn on VM rightsizing and idle VM recommendations and consume them in the Google Cloud console or through the Recommender API",
+    "Manually review instance graphs in the Google Cloud console and stop virtual machines that appear idle"
+  ],
+  answer:[2],
+  explanation:"Google Cloud's built-in Active Assist rightsizing and idle-VM recommendations (accessible via the console or Recommender API) are automated and scalable across projects, directly identifying underutilized VMs and providing prescriptive optimization actions without custom engineering. A custom BigQuery/Dataflow pipeline requires significant build and maintenance effort and just duplicates what Recommender already offers, without prescriptive guidance. A cross-project Metrics Scope with dashboards/alerts centralizes visibility but still requires humans to interpret utilization and decide on rightsizing. Manually reviewing graphs and stopping VMs doesn't scale, isn't automated, and risks inconsistent decisions across projects."
+},
+{
+  id:"cep4-15", tags:["infrastructure-as-code"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"The operations team at WillowFin Tech needs to roll out configuration changes to an existing Google Cloud Deployment Manager deployment in production with no service interruption. Which gcloud command applies the updated YAML configuration to the current deployment?",
+  options:[
+    "gcloud deployment-manager resources describe [resource-name] --deployment [deployment-name]",
+    "gcloud deployment-manager deployments update --config [path-to-config]",
+    "gcloud deployment-manager deployments update --preview --config [path-to-config]",
+    "gcloud deployment-manager deployments create --config [path-to-config]"
+  ],
+  answer:[1],
+  explanation:"The 'deployments update' command applies the new YAML configuration to the existing deployment in place, orchestrating the necessary resource changes without creating a separate deployment. The 'resources describe' command only reads current resource state and makes no changes, so it can't roll out anything. Adding '--preview' generates a preview plan but does not apply it, so a follow-up non-preview update would still be required. The 'deployments create' command provisions a brand-new deployment rather than modifying the existing one, which doesn't meet the requirement to update the current deployment."
+},
+{
+  id:"cep4-16", tags:["vpc-networking"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Rivertown Media operates a Dataproc cluster in a VPC with a single subnet using 172.16.10.0/24. New Compute Engine VMs need to reach the cluster over internal IPs, but the VPC has no remaining primary addresses, no alias IP ranges available, and no contiguous address space to expand the subnet. The solution should take the fewest steps.",
+  options:[
+    "Increase the existing subnet to 172.16.10.0/23",
+    "Create a separate VPC for the new VMs and enable VPC Network Peering with the Dataproc VPC",
+    "Add a new secondary IP range to the subnet and allocate VM addresses from that range",
+    "Build a new VPC for the VMs and connect it to the Dataproc VPC with Cloud VPN"
+  ],
+  answer:[1],
+  explanation:"Creating a new VPC for the VMs and peering it with the Dataproc VPC gives private internal-IP connectivity in the fewest steps, without needing contiguous address space or alias ranges in the exhausted subnet. Expanding the existing subnet isn't possible since the scenario states there's no contiguous address space available to grow into. Adding a secondary IP range doesn't help because VM primary IPs must come from the subnet's primary range; secondary ranges are for alias IPs/GKE Pods, not primary address exhaustion. Building a new VPC connected via Cloud VPN would also work, but requires more setup (VPN gateways, routing) than peering, so it doesn't satisfy the 'fewest steps' requirement."
+},
+{
+  id:"cep4-17", tags:["vpc-networking"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Your team at Meridian Freight runs Compute Engine VMs across two regions hosting four microservices. Every service needs to be reachable by external users via DNS records under example.com, following Google Cloud recommended practices.",
+  options:[
+    "Use Compute Engine internal DNS to assign names to the VMs and publish those names to users",
+    "Set up a public zone in Cloud DNS for example.com and map records to the services' external IPs",
+    "Assign an alias IP range to each virtual machine and then expose the internal hostnames for public use",
+    "Use Cloud Domains to register example.com and rely on it to resolve the service hostnames on the internet"
+  ],
+  answer:[1],
+  explanation:"A Cloud DNS public zone for example.com makes Google Cloud the authoritative DNS host for the domain and lets you create records pointing to external IPs or (better, for multi-region reliability) to external load balancer frontends, matching recommended practice. Compute Engine's internal DNS only resolves inside the VPC and isn't reachable from the public internet. Alias IP ranges only add extra internal addresses within a subnet; their hostnames aren't publicly routable either. Cloud Domains is just a domain registrar/management service — you still need authoritative DNS hosting such as a Cloud DNS public zone to actually resolve records to your endpoints."
+},
+{
+  id:"cep4-18", tags:["instance-groups"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Laminar Labs plans to run a data processing service on a Compute Engine VM that's part of a regional Managed Instance Group. The service must stay available at all times, and compliance requires only one VM instance running in the project at once.",
+  options:[
+    "Create an unmanaged instance group and start one virtual machine manually",
+    "Enable autoscaling and set the minimum number of instances to 0 and set the maximum number of instances to 1",
+    "Enable autoscaling and set the minimum number of instances to 1 and set the maximum number of instances to 1",
+    "Disable autoscaling and set the target size to 2 instances"
+  ],
+  answer:[2],
+  explanation:"Setting both the autoscaler's minimum and maximum to 1 keeps exactly one VM running at all times while still letting the managed instance group provide autohealing/automatic replacement if that instance fails, satisfying both the always-available and exactly-one-instance requirements. An unmanaged instance group with a manually started VM has no autohealing, so a failure causes downtime, and it isn't even a managed instance group as required. A min of 0 lets the autoscaler scale down to zero during low demand, violating 'available at all times.' A fixed target size of 2 runs two VMs, breaking the one-instance compliance rule."
+},
+{
+  id:"cep4-19", tags:["block-storage"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"You run a Compute Engine VM in us-central1-a and want to improve availability by creating an identical VM in us-central1-b using the fewest steps.",
+  options:[
+    "Regional managed instance group from a template",
+    "Live migrate the VM to us-central1-b",
+    "Snapshot the boot disk and create a new disk in us-central1-b then launch a VM",
+    "Restore the snapshot in the source zone then move the disk to the other zone"
+  ],
+  answer:[2],
+  explanation:"Because persistent disk snapshots are global resources, you can create a new zonal disk directly from the snapshot in us-central1-b and launch a VM from it with matching machine type/metadata, duplicating the original VM in the new zone with minimal steps. Building a managed instance group requires an instance template and is meant for scaling stateless instances, adding unnecessary setup just to clone one VM. Live migration only keeps an instance running during host maintenance within the same zone; it doesn't move or duplicate a VM to a different zone. There's no direct disk 'move' between zones, so restoring in the source zone and then trying to move the disk adds an unnecessary extra step compared to creating the new disk directly in the target zone."
+},
+{
+  id:"cep4-20", tags:["vpc-networking"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"At mcnz.com your platform team manages two VPC networks in different projects located in us-central1 and europe-west4. These networks need to exchange traffic privately using internal IP addresses so packets stay on the Google backbone and never traverse the public internet.",
+  options:[
+    "Cloud Interconnect",
+    "VPC Network Peering",
+    "Cloud DNS",
+    "Cloud VPN"
+  ],
+  answer:[1],
+  explanation:"VPC Network Peering connects VPC networks across projects and regions using internal IP addresses, keeping all traffic on Google's private backbone with no gateways or tunnels required, exactly matching the requirement. Cloud Interconnect is built for hybrid connectivity between on-premises networks and Google Cloud, not for directly connecting two VPCs to each other. Cloud DNS only provides name resolution and service discovery; it doesn't move data between networks. Cloud VPN encrypts traffic but sends it over the public internet, which violates the requirement to keep packets off the public internet entirely."
+},
+{
+  id:"cep4-21", tags:["app-engine"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Riverton Labs has an App Engine service running in a development project that has passed integration and regression checks. The team wants to launch it in a separate production project named prod-main-001, and needs the appropriate way to create that project and deploy the app.",
+  options:[
+    "Create prod-main-001 in the Cloud Console and use Deployment Manager to duplicate the existing App Engine setup into that project",
+    "Run gcloud app deploy with the project flag set to prod-main-001 and let the deploy step create the Google Cloud project automatically",
+    "Use gcloud to create the project prod-main-001 then deploy the service to that project with gcloud app deploy",
+    "Use gcloud to create prod-main-001 then copy the already deployed app from the dev project into the new project using gsutil"
+  ],
+  answer:[2],
+  explanation:"The project must be explicitly created first (with billing enabled), and then the app is deployed to it directly with gcloud app deploy — that's the standard, supported path. Deployment Manager doesn't deploy App Engine service code or clone an existing App Engine app between projects, so it can't do this on its own. gcloud app deploy does not create Google Cloud projects for you; the target project must already exist before deploying. App Engine deployments also aren't 'copied' between projects using gsutil/Cloud Storage tools — the application source must be redeployed to the new project."
+},
+{
+  id:"cep4-22", tags:["vpc-networking"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"BluePeak Studios needs its client application to reach a license verification service on Compute Engine. The client is already configured to contact the service at internal IP address 10.150.2.33, and that address needs to stay fixed so every existing deployment keeps working without updates.",
+  options:[
+    "Use Cloud NAT to give the VM a consistent egress address",
+    "Reserve a static external IP and configure the instance to use 10.150.2.33 as its external address",
+    "Reserve 10.150.2.33 as a static primary internal IP for the Compute Engine instance",
+    "Let the VM get an ephemeral internal IP and create a private Cloud DNS record that points a hostname to 10.150.2.33"
+  ],
+  answer:[2],
+  explanation:"Reserving 10.150.2.33 as a static internal IP on the VM's primary interface keeps that address fixed across stops/starts, and even lets you reattach it to a replacement VM later in the same subnet/region, satisfying the requirement that clients keep reaching that exact internal address. Cloud NAT only provides a stable address for outbound internet traffic, not the VM's own internal IP that internal clients use to reach it. 10.150.2.33 is an RFC 1918 private address, so it can't be used as an external/public static IP. Using an ephemeral internal IP with a DNS record wouldn't work anyway since clients are hardwired to the IP itself, not a hostname, and DNS can't route traffic to an IP not actually assigned to the VM. (Similar concept to the earlier 'hardcoded licensing server IP' question — same underlying rule, different scenario.)"
+},
+{
+  id:"cep4-23", tags:["cloud-operations"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"In Logs Explorer, which action shows the exact timestamp when a Google Cloud service account was created?",
+  options:[
+    "Run the Library query for service account key creation in Logs Explorer",
+    "Run gcloud iam service-accounts describe",
+    "Query Admin Activity for the Service Account resource in Logs Explorer",
+    "Use Cloud Monitoring IAM metrics"
+  ],
+  answer:[2],
+  explanation:"Admin Activity audit logs capture write operations on Google Cloud resources, including service account creation, so filtering Logs Explorer for Admin Activity on the Service Account resource surfaces the create event with its exact, authoritative timestamp. The key-creation library query relates to service account keys, not the account creation event itself, so it wouldn't show account creation time. The gcloud describe command doesn't return an exact creation timestamp for the service account either. Cloud Monitoring IAM metrics are time-series data about activity/performance, not individual audit events with precise timestamps, so they can't pinpoint a creation moment."
+},
+{
+  id:"cep4-24", tags:["apis-quotas-billing"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"An App Engine Standard application for mcnz.com needs to publish and consume Cloud Pub/Sub messages, authenticating with a dedicated service account, but the Cloud Pub/Sub API is currently disabled in the project. What should be done to ensure the application can successfully use Pub/Sub?",
+  options:[
+    "Rely on the service account to automatically enable the Cloud Pub/Sub API when the app makes its first call",
+    "Use Deployment Manager to roll out the app and expect all referenced services to be enabled automatically",
+    "Manually enable the Cloud Pub/Sub API for the project in the API Library in the Google Cloud console",
+    "Grant the App Engine default service account the Pub/Sub Admin role and have the application attempt to enable the API on first connection"
+  ],
+  answer:[2],
+  explanation:"APIs must be explicitly turned on at the project level (via the console's API Library or a command like gcloud services enable pubsub.googleapis.com) before any client, including a service account, can successfully call them. Service accounts never auto-enable APIs on first call; a user or automation with Service Usage permissions has to enable it explicitly beforehand. Deployment Manager doesn't automatically enable unrelated APIs referenced by a deployment either. Granting Pub/Sub Admin controls Pub/Sub resource permissions but not the ability to turn the service on — API enablement requires Service Usage permissions, and the API still has to already be enabled before any calls succeed."
+},
+{
+  id:"cep4-25", tags:["iam","compute-engine"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Which IAM role allows creating, starting, stopping, and deleting Compute Engine instances without broader network or project level permissions?",
+  options:[
+    "Editor",
+    "Compute Instance Admin v1",
+    "Compute Admin",
+    "Compute OS Admin Login"
+  ],
+  answer:[1],
+  explanation:"Compute Instance Admin (v1) is a predefined role scoped specifically to VM lifecycle actions (create, start, stop, delete), letting you manage instances without granting broader control over networks, firewalls, or the whole project — a good least-privilege fit. Editor is a broad basic role granting wide write access across many services, far exceeding what's needed just to manage VM instances. Compute Admin grants administrative control over networks, firewalls, disks, and other resources too, which is more access than this scenario requires. Compute OS Admin Login only grants OS-level login access to VMs; it doesn't include permissions to create, start, stop, or delete instances via the Compute Engine API."
+},
+{
+  id:"cep4-26", tags:["advanced-networking"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"NorthRiver Media is launching critical services in Google Cloud and must connect to its on-premises data center with consistently low latency under 5 milliseconds and an aggregate throughput goal close to 80 Gbps.",
+  options:[
+    "Use Partner Interconnect through a supported service provider",
+    "Establish Carrier Peering with Google at a colocation site",
+    "Provision Dedicated Interconnect for private high capacity links to your VPC",
+    "Configure Cloud VPN with HA VPN tunnels over the public internet"
+  ],
+  answer:[2],
+  explanation:"Dedicated Interconnect gives a direct private physical cross-connect from the data center to Google at high per-link capacity (10 Gbps circuits that can be combined), making the sub-5ms latency and ~80 Gbps throughput targets realistic and predictable. Partner Interconnect routes through a third-party provider's network, which can hit high bandwidth but makes strict sub-5ms latency less predictable due to the extra path — better suited when you can't colocate equipment directly. Carrier Peering connects to Google's public services/APIs, not privately to your VPC, so it can't satisfy the private-connectivity requirement. Cloud VPN with HA VPN tunnels crosses the public internet and is capped well below 80 Gbps in practice, and can't reliably guarantee sub-5ms latency either."
+},
+{
+  id:"cep4-27", tags:["gke-kubernetes"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Stonebrook Apparel is moving all workloads to Google Cloud within 120 days. Operations already uses Jenkins pipelines for configuration changes and plans to run shared internal tooling on a new GKE cluster for consistency with other services, and wants to keep the existing automation working post-migration.",
+  options:[
+    "Launch the Jenkins solution from Google Cloud Marketplace in the target project",
+    "Download the Jenkins installer and deploy it in App Engine Standard",
+    "Deploy Jenkins to a Google Kubernetes Engine cluster by applying a Deployment manifest that references the official Jenkins container image",
+    "Replace Jenkins with Cloud Build and recreate the pipelines using native build triggers"
+  ],
+  answer:[2],
+  explanation:"Deploying Jenkins onto the GKE cluster via a Deployment (with a persistent volume for the Jenkins home directory and a Service for access) keeps the existing Jenkins pipelines working while aligning with the stated goal of standardizing internal tooling on GKE. Many Cloud Marketplace Jenkins solutions default to deploying on Compute Engine, which would place Jenkins outside the planned GKE cluster, working against the standardization goal. App Engine Standard only supports specific language runtimes and doesn't allow arbitrary installers or long-running daemons, so it can't host Jenkins, which needs persistent storage and full runtime control. Replacing Jenkins with Cloud Build would mean rebuilding all the pipelines from scratch, and Cloud Build isn't a drop-in replacement for Jenkins or its plugin ecosystem."
+},
+{
+  id:"cep4-28", tags:["vpc-networking"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"AlpineLedger, a fintech startup, operates several Google Cloud projects and wants Compute Engine VMs in different projects to talk to each other using only internal IP addresses, while also giving the network team centralized control of subnets and firewall policy in one place, without using the public internet.",
+  options:[
+    "Create VPC peering links between the projects to allow private RFC 1918 connectivity",
+    "Assign external IP addresses to all VMs and restrict access with firewall rules",
+    "Use Shared VPC with a host project and attach the other projects as service projects so VMs communicate only on internal IPs",
+    "Set up Cloud VPN tunnels between the projects inside the same region"
+  ],
+  answer:[2],
+  explanation:"Shared VPC lets a host project centrally own the subnets and firewall policy while service projects attach to it, so VMs across all the attached projects communicate over internal IPs from one centrally managed network, satisfying both the internal-only and centralized-control requirements. VPC Peering does give private RFC 1918 connectivity, but each VPC keeps its own separate subnets and firewall rules (no single point of policy control), and peering is non-transitive, adding complexity as more projects join. Assigning external IPs violates the internal-IP-only requirement and would route traffic over the public internet. Cloud VPN tunnels between projects still rely on public IP endpoints and the public internet for transport, and don't centralize subnet/firewall administration either."
+},
+{
+  id:"cep4-29", tags:["load-balancing"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"mcnz.com operates a global news portal and wants a single resilient static IP address reachable by users worldwide, with requests served from the closest Google edge location to reduce latency.",
+  options:[
+    "Create a regional static external IP and place a regional Network Load Balancer in one region",
+    "Enable Cloud CDN on a Cloud Storage website and advertise a static IP to users",
+    "Reserve a global static external IP and front the service with a Global external HTTP(S) Load Balancer",
+    "Configure Cloud DNS with multiple A records that point to VM instance public IPs in different regions"
+  ],
+  answer:[2],
+  explanation:"A global static IP fronted by a Global external HTTP(S) Load Balancer gives one resilient anycast address reachable worldwide, with user requests terminated at the nearest Google edge location, meeting both the single-IP and edge-proximity requirements. A regional static IP with a regional Network Load Balancer is confined to one region, is a pass-through Layer 4 service, and doesn't terminate traffic at the nearest edge. Cloud CDN needs to be enabled on an external HTTP(S) load balancer, not directly on a standalone Cloud Storage website endpoint, and a plain bucket website doesn't offer a reserved static IP to publish. Multiple DNS A records pointing to different regional public IPs gives users several addresses rather than one, and relies on DNS-based distribution without global proxying or edge termination."
+},
+{
+  id:"cep4-30", tags:["iam","bigquery-pubsub"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Which IAM configuration allows analysts to run queries in BigQuery while ensuring they cannot access PII stored in Cloud Storage?",
+  options:[
+    "Grant roles/bigquery.admin to the team",
+    "Grant roles/bigquery.dataViewer to an analytics group",
+    "Assign roles/viewer at the project level",
+    "Grant roles/bigquery.jobUser to the team"
+  ],
+  answer:[1],
+  explanation:"roles/bigquery.dataViewer grants read access to BigQuery datasets/tables for querying, and since BigQuery IAM is separate from Cloud Storage IAM, this role confers no ability to view or download objects in Cloud Storage, keeping PII in buckets inaccessible. roles/bigquery.admin gives full administrative control over BigQuery, far more than analysts need, violating least privilege even though it doesn't itself touch Cloud Storage. The basic roles/viewer role at the project level spans many services and typically includes read access to Cloud Storage objects too, which would expose the PII. roles/bigquery.jobUser only lets users run BigQuery jobs; it doesn't grant read access to datasets/tables and says nothing about Cloud Storage, so alone it wouldn't even let analysts read the data they need."
+},
+{
+  id:"cep4-31", tags:["cloud-run-functions"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Which Google Cloud service runs containers, automatically scales to zero when idle, handles short traffic spikes, and requires minimal operational effort?",
+  options:[
+    "Google Kubernetes Engine with Spot VMs",
+    "Cloud Batch",
+    "Cloud Run",
+    "Compute Engine managed instance groups"
+  ],
+  answer:[2],
+  explanation:"Cloud Run is a fully managed, serverless container platform with no clusters or VMs to manage, using request-driven autoscaling that can fan out quickly for bursts and scale all the way back to zero when idle, minimizing both cost and operational effort. GKE with Spot VMs still requires managing clusters, node pools, and upgrades, doesn't scale to zero by default, and Spot VMs can be reclaimed by Google, potentially hurting responsiveness during spikes. Cloud Batch targets batch/HPC-style job scheduling, not request-driven web or API traffic with rapid autoscaling. Compute Engine managed instance groups can autoscale with a load balancer, but require managing VM images, health checks, and capacity policies, aren't serverless, and don't natively scale a container service to zero."
+},
+{
+  id:"cep4-32", tags:["iam","cloud-operations"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"You manage the mcnz.com organization in Google Cloud. The compliance logging group must be able to read audit log entries and create log export sinks, and you want to grant only the minimum permissions needed at the organization scope.",
+  options:[
+    "Assign roles/logging.viewer at the organization level",
+    "Assign roles/logging.viewer and roles/logging.logWriter at the organization level",
+    "Assign roles/logging.viewer and roles/logging.configWriter at the organization level",
+    "Assign roles/logging.admin at the organization level"
+  ],
+  answer:[2],
+  explanation:"Logging Viewer provides read-only access to audit log entries, and pairing it with Logs Configuration Writer adds exactly the ability to create and manage log export sinks, together satisfying both requirements at minimum privilege. Logging Viewer alone lets the group read logs but can't create or manage sinks. Pairing Viewer with Log Writer is wrong because Log Writer only grants the ability to write log entries, not to create or manage sinks, so the sink-creation requirement still isn't met, and it adds unnecessary write capability. Logging Admin would technically work but grants broad administrative control over Logging configuration and data well beyond what's needed, violating least privilege."
+},
+{
+  id:"cep4-33", tags:["app-engine","compute-engine"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"HarborWave at example.com is rolling out a stateless HTTP API that can see sudden 25x traffic surges during campaign launches. The platform must scale within seconds as demand changes, and costs need to stay minimal when traffic is idle.",
+  options:[
+    "App Engine Standard with automatic scaling and built in load balancing",
+    "Cloud Run with request based autoscaling for a containerized service",
+    "Compute Engine managed instance group with autoscaling behind an HTTP load balancer",
+    "A single large Compute Engine VM sized for the highest expected load"
+  ],
+  answer:[1],
+  explanation:"Cloud Run creates and removes instances based on incoming request load with very little operational overhead, letting it react within seconds to a 25x surge while scaling to zero (and its cost) when idle. App Engine Standard's automatic scaling is instance-based and often needs a minimum-instances setting to avoid cold starts, which adds idle cost, and it doesn't offer the same per-request scaling and default scale-to-zero behavior. A Compute Engine managed instance group depends on provisioning VMs, which typically takes minutes, so it can't react within seconds from zero, and keeping at least one warm instance to avoid latency usually adds idle cost. A single large VM sized for peak load means paying for that peak capacity constantly and can't elastically respond to sudden surges at all."
+},
+
 ];
 
 if (typeof module !== "undefined") { module.exports = QUESTION_BANK; }
