@@ -2924,6 +2924,346 @@ const QUESTION_BANK = [
   explanation:"Billing export enables analysis, budget alerts provide notifications, and Cloud Functions can automate workload management based on spend thresholds."
 },
 
+// ============ certificationexams.pro exam2 (continued) ============
+{
+  id:"cep2-11", tags:["gke-kubernetes","block-storage"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"A team at example.com runs a stateful service on Google Kubernetes Engine that must retain data through pod restarts and rescheduling across nodes. You want a resilient approach that aligns with Google's recommendations and can scale from one to five replicas. What should you implement? (Choose 1)",
+  options:[
+    "Use local SSDs on each node and mount them into the pods",
+    "Rely on in memory caching within the container to hold application data",
+    "Deploy a StatefulSet with a PersistentVolumeClaim template backed by Compute Engine Persistent Disk",
+    "Attach one Persistent Disk to several nodes and share it among pods"
+  ],
+  answer:[2],
+  explanation:"A StatefulSet with a PersistentVolumeClaim template gives each replica its own durable volume that survives restarts and node rescheduling, dynamically provisioning one PersistentVolume per replica (typically via a GKE StorageClass backed by Compute Engine Persistent Disk). Independent volumes per replica avoid write contention, and when a pod is rescheduled its PersistentVolume detaches and reattaches with data intact, matching Google's recommended pattern for small-to-moderate scale stateful workloads. Local SSDs are ephemeral and tied to the node, so data is lost if the node fails or is recreated and can't follow a pod elsewhere. In-memory caching is cleared on restart or eviction and cannot meet persistence needs. Sharing one Persistent Disk across multiple nodes is generally unsupported for typical write workloads and is not the recommended pattern."
+},
+{
+  id:"cep2-12", tags:["cloud-storage","cloud-run-functions"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"An online art portfolio service run by Blue Skies Studio lets members upload photos of their work. After each upload you must convert the file to a proprietary optimized binary format and persist the output. You want a highly efficient and low cost design that scales to about 90000 images per day with minimal operations effort. What should you implement? (Choose 1)",
+  options:[
+    "Store uploaded files on Filestore and have a Cloud Function watch the share to convert each image and then save the optimized file back to Filestore",
+    "Upload images to a Cloud Storage bucket and trigger a Cloud Function on object finalize to transform the file and write the result to Cloud Storage",
+    "Put uploaded images into Firestore and trigger a Cloud Function on document creation to convert and store the binary in Firestore",
+    "Write images into Cloud Bigtable as binary cells and run a Cloud Function to detect new rows and store back the processed version in Bigtable"
+  ],
+  answer:[1],
+  explanation:"This event-driven, serverless design keeps operations effort minimal and cost aligned with actual usage: each upload emits a finalize event so the Cloud Function runs only when a new image arrives, performs the conversion, and writes the optimized output back to the bucket, scaling automatically to the daily volume. Filestore has no native event trigger to Cloud Functions and would require provisioning and mounting an instance, adding cost and operational work unsuited to this object-storage workload. Firestore has document size limits and is meant for structured data/metadata, not large binary files. Bigtable is designed for low-latency wide-column workloads, not large binary objects, and has no direct trigger from row changes to Cloud Functions, which would require a more complex and costly pipeline."
+},
+{
+  id:"cep2-13", tags:["vpc-networking"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Marigold Threads is rolling out a three tier web application on Google Cloud. The frontend is public and the application layer connects to a managed database. You must ensure the database is not reachable from the public internet and is protected while it remains accessible to the application servers. What should you implement? (Choose 1)",
+  options:[
+    "Use Cloud Armor to protect the database from distributed denial of service traffic",
+    "Create a VPC with a private subnet for the data tier and assign only internal IP addresses to the database resources",
+    "Apply restrictive IAM roles to the database service account to block the public from connecting",
+    "Enable Cloud NAT so the database hosts can make outbound connections without being directly reachable from the internet"
+  ],
+  answer:[1],
+  explanation:"Placing the database on a private subnet with only internal IP addresses keeps it off the public internet entirely, since it has no external IP; application servers still reach it over the VPC using internal routing and firewall rules restricting access to the required database ports, and managed databases like Cloud SQL support a private IP configuration for this. Cloud Armor protects services fronted by supported Google Cloud load balancers and doesn't provide network isolation for a database. IAM governs API permissions and resource management, not raw network reachability, so it can't substitute for removing external IP exposure. Cloud NAT only enables outbound access for resources without external IPs; it does nothing to prevent inbound exposure and provides no private-only inbound access by itself."
+},
+{
+  id:"cep2-14", tags:["compute-engine"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"How can you prevent the accidental deletion of a specific Compute Engine virtual machine? (Choose 1)",
+  options:[
+    "Add to a managed instance group with autohealing",
+    "Enable VM deletion protection",
+    "Create a custom IAM role without compute.instances.delete",
+    "Set a project IAM deny for compute.instances.delete"
+  ],
+  answer:[1],
+  explanation:"Enabling VM deletion protection sets a flag directly on the instance that blocks delete operations until it's explicitly cleared, providing targeted, per-instance protection enforced by the Compute Engine API and console, whether enabled at creation or by updating an existing instance. Adding the VM to a managed instance group with autohealing only restores unhealthy instances; it doesn't prevent intentional or accidental deletion, and the group itself can delete and recreate instances during scaling or repairs. Creating a custom IAM role without the delete permission doesn't guarantee protection since other users or service accounts may still hold roles that include it, and this approach isn't tied to a single VM. A project-level IAM deny on compute.instances.delete would block deletion across the entire project, which is disruptive and untargeted compared to the simpler, recommended per-instance deletion protection control."
+},
+
+// ============ certificationexams.pro exam6 ============
+{
+  id:"cep6-01", tags:["vpc-networking"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"You administer a VPC network for StrataWorks on Google Cloud. The network already has three subnets. Subnet Alpha uses 10.10.0.0/18 in europe-west1. Subnet Beta uses 10.20.0.0/18 in europe-west1. Subnet Gamma uses 10.30.0.0/18 in europe-west4. You must add another subnet in europe-west1 that does not overlap any existing subnet ranges. Which CIDR block should you choose? (Choose 1)",
+  options:[
+    "10.20.0.0/18",
+    "10.30.0.0/18",
+    "10.40.0.0/18",
+    "10.10.32.0/19"
+  ],
+  answer:[2],
+  explanation:"In a Google Cloud VPC, subnet primary IP ranges must be unique across the entire VPC even when subnets sit in different regions, and 10.40.0.0/18 is disjoint from all three existing ranges (10.10.0.0/18, 10.20.0.0/18, 10.30.0.0/18), so it satisfies the requirement. 10.20.0.0/18 is already used by Subnet Beta in the same VPC, so it would exactly overlap an existing subnet. 10.30.0.0/18 is already used by Subnet Gamma in europe-west4, and overlap is prohibited across the VPC regardless of region. 10.10.32.0/19 is a subset of 10.10.0.0/18 and would overlap Subnet Alpha."
+},
+{
+  id:"cep6-02", tags:["bigtable-alloydb-storage","managed-databases"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"HarborRoute is a transportation startup that operates a national courier network and streams GPS coordinates from roughly 40,000 vehicles every two seconds. The system receives sustained high write volume and the data is queried later for periodic analytics and heatmaps. Which managed database service on Google Cloud best fits this workload? (Choose 1)",
+  options:[
+    "Cloud Spanner",
+    "Cloud Bigtable",
+    "Cloud SQL",
+    "Cloud Firestore"
+  ],
+  answer:[1],
+  explanation:"Bigtable is purpose-built for time series and telemetry, sustaining very high write throughput with low latency and scaling linearly as nodes are added, which fits streaming roughly 40,000 vehicle coordinates every two seconds when row keys preserve time ordering for fast range scans and heatmap analytics. Cloud Spanner focuses on globally consistent relational transactions with multi-row guarantees that aren't needed for append-only telemetry, and it would be a costlier, less-aligned choice for high-volume time series ingestion. Cloud SQL scales primarily vertically and via read replicas, becoming a bottleneck at tens of thousands of writes per second and isn't optimized for wide time series scans. Cloud Firestore is optimized for application data with real-time sync and hierarchical documents, and its write/indexing patterns make sustained ingest and later analytical scanning less efficient than Bigtable."
+},
+{
+  id:"cep6-03", tags:["gke-kubernetes"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"BluePeak Logistics runs production workloads on Google Kubernetes Engine and needs to raise the Kubernetes version of its node pools. Service availability is critical and the team wants to keep application interruptions as low as possible during the change. What strategy should the team use to perform the upgrade with minimal disruption? (Choose 1)",
+  options:[
+    "Increase maxUnavailable to 6 so the rolling upgrade completes faster",
+    "Rely on GKE automatic upgrades and do not change any settings",
+    "Provision a new node pool on the required Kubernetes version and migrate workloads in phases",
+    "Scale the existing node pool to 0 to update its version then scale it back up"
+  ],
+  answer:[2],
+  explanation:"Provisioning a new node pool at the target version lets old and new nodes run in parallel while Pods migrate gradually, respecting PodDisruptionBudgets so services stay available; you cordon and drain old nodes in small batches, letting Kubernetes reschedule Pods onto new nodes while replicas keep serving traffic, then remove the old pool after validation. Raising maxUnavailable allows more nodes to be pulled out at once, increasing evictions and availability risk rather than reducing it. Relying on GKE automatic upgrades doesn't give the needed control over timing and workload movement, since nodes still roll within a window and can impact services without staged capacity or enforced PodDisruptionBudgets. Scaling the existing pool to 0 removes all nodes at once and forcibly evicts every Pod, causing a clear outage, which directly contradicts the goal of minimizing interruptions."
+},
+{
+  id:"cep6-04", tags:["load-balancing"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"HarborTech Logistics is launching a public web API on Google Cloud that must achieve at least 99.99% availability and continue serving requests if an entire Google Cloud region becomes unavailable. What is the most suitable architecture to implement? (Choose 1)",
+  options:[
+    "Spread the service across multiple zones in a single region and place a regional HTTP load balancer in front",
+    "Put Cloud CDN in front of a single region backend service to reduce origin load",
+    "Deploy stateless backends in at least two regions and front them with a global external HTTP(S) load balancer",
+    "Use a managed instance group in one region with the autoscaler configured to keep a constant instance count"
+  ],
+  answer:[2],
+  explanation:"Deploying stateless backends across at least two regions behind a global external HTTP(S) load balancer spreads serving capacity across independent failure domains with a global anycast entry point; if one region fails, health checks stop marking it healthy and new connections route to the healthy region, giving seamless failover consistent with a 99.99% availability goal. Spreading across multiple zones in one region with a regional load balancer only protects against zonal failures and can't shift traffic to another region during a full regional outage. Fronting a single-region backend with Cloud CDN can reduce latency and origin load but leaves the origin as a single point of failure, and many API responses aren't cacheable anyway. A managed instance group in one region with a fixed instance count via autoscaler doesn't address regional failure, since the whole service becomes unreachable if that entire region goes down."
+},
+{
+  id:"cep6-05", tags:["bigquery-pubsub","iam"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Pinecrest Research is launching a secure analytics platform on Google Cloud. Your data team needs to read datasets and run queries in BigQuery, and they must not be able to view or manage other Google Cloud resources. You want an approach that keeps future access administration minimal as the team grows. What should you implement? (Choose 1)",
+  options:[
+    "Grant the roles/viewer role on the project to a Google Group that contains all data analysts",
+    "Create a Google Group for the analysts and grant the roles/bigquery.dataOwner role to that group",
+    "Create a Google Group for the analysts and grant the roles/bigquery.dataViewer role to that group",
+    "Grant the roles/bigquery.user role to each analyst account individually"
+  ],
+  answer:[2],
+  explanation:"The BigQuery Data Viewer role allows listing datasets and reading table data and metadata, satisfying the read requirement, while BigQuery jobs typically also need a minimal job-submission permission; assigning this read-only role to a group best enforces least privilege and keeps future administration minimal since only group membership needs updating as the team grows. Granting Project Viewer is too broad because it allows read access across all services in the project, violating the requirement that analysts must not view other Google Cloud resources. Granting Data Owner to the group exceeds the need since Data Owner can modify datasets, tables, and access management, going beyond read and query. Granting roles/bigquery.user to each analyst individually increases administrative overhead as the team grows and is broader than necessary since it also allows creating resources in BigQuery rather than limiting analysts to data read/query access."
+},
+{
+  id:"cep6-06", tags:["bigquery-pubsub","iam"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"At Rivercrest Apparel the business intelligence team needs access to several BigQuery datasets within one project. You must allow them to view and query the data only and you must prevent any deletion or modification of datasets or tables. You want to follow Google Cloud best practices for access management. What should you do? (Choose 1)",
+  options:[
+    "Add roles/bigquery.resourceViewer to the team members on the project",
+    "Assign roles/bigquery.dataViewer to a Google Group for the team at the project level",
+    "Grant roles/bigquery.jobUser to the team so they can run queries",
+    "Attach roles/bigquery.dataEditor to the team members for the datasets"
+  ],
+  answer:[1],
+  explanation:"Assigning roles/bigquery.dataViewer to a Google Group at the project level grants read-only access to datasets and tables across the project and follows best practice by binding permissions to a group rather than individuals, letting the team view dataset/table metadata and read table data consistently without overprivileging, while group membership changes stay decoupled from the IAM binding. roles/bigquery.resourceViewer only allows viewing metadata about datasets and tables, not reading the actual table data, so the team couldn't query it. roles/bigquery.jobUser only allows creating and managing query jobs but grants no access to the underlying data, so without data permissions the team still couldn't read or query tables. roles/bigquery.dataEditor would violate the requirement since it allows modifying and deleting tables and data, when only read-only access is needed."
+},
+{
+  id:"cep6-07", tags:["vpc-networking"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"A network team at Horizon Bikes needs to link its on premises network at example.com to a Google Cloud VPC using an encrypted site to site connection. They expect to add four new subnets across two regions within the next 90 days and want routes to update automatically without manual changes. What should they implement? (Choose 1)",
+  options:[
+    "Set up a Classic Cloud VPN tunnel that relies on static routes and update routes by hand",
+    "Deploy Cloud VPN with Cloud Router to establish an HA VPN and exchange routes using BGP",
+    "Provision Dedicated Interconnect and depend on it for encryption and automatic routing",
+    "Front the connection with an External Application Load Balancer and route requests into the VPC"
+  ],
+  answer:[1],
+  explanation:"Cloud VPN provides IPsec encryption to meet the encrypted site-to-site requirement, and pairing it with Cloud Router using BGP enables dynamic route exchange so new on-premises or VPC subnets learned over BGP appear automatically without manual updates; enabling global dynamic routing lets learned routes propagate across regions, and HA VPN adds redundancy for production connectivity. Classic Cloud VPN with static routes requires manual route management, failing the automatic-update requirement, and Classic VPN has been superseded by HA VPN. Dedicated Interconnect does not provide encryption by default, so even though BGP can be used for dynamic routing, an additional encryption layer like Cloud VPN over Interconnect or MACsec would still be needed, which this option lacks. An External Application Load Balancer serves internet client traffic for applications and does not create a private site-to-site network link between on-premises and a VPC."
+},
+{
+  id:"cep6-08", tags:["cloud-storage"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"A travel photo sharing startup called VistaGallery stores user photos in a Cloud Storage bucket for long term retention. Files older than 45 days are only accessed during rare customer support investigations and any file older than 400 days should be removed. Which lifecycle configuration will minimize storage expenses while meeting these usage and retention requirements? (Choose 1)",
+  options:[
+    "Use Cloud Functions that change the storage class to Coldline at 45 days and another function that deletes objects at 400 days",
+    "Set lifecycle rules to move objects to Archive after 45 days and to delete them at 400 days",
+    "Configure lifecycle rules to transition objects to Coldline after 45 days and to delete objects after 400 days",
+    "Create lifecycle rules to move items to Nearline after 45 days then to Archive at 120 days and finally delete them at 400 days"
+  ],
+  answer:[2],
+  explanation:"Native lifecycle rules that transition objects to Coldline after 45 days and delete them after 400 days align the storage class with the rare-access pattern while automatically removing data at the 400-day mark, using built-in Cloud Storage lifecycle management to handle both transition and deletion without custom code or added operational risk. Using Cloud Functions to change storage class and delete objects duplicates what native lifecycle rules already do more simply and reliably. Moving to Archive at 45 days doesn't match the access pattern, since Archive is meant for data accessed very rarely and would increase retrieval charges for the periodic support investigations expected between day 45 and day 400. Adding an intermediate Nearline-then-Archive path introduces unnecessary transitions and cost, and deleting at 400 days after an Archive transition at 120 days risks violating Archive's minimum storage duration and triggering early deletion charges."
+},
+{
+  id:"cep6-09", tags:["service-accounts","bigquery-pubsub"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"You work for Rivertown Analytics and you manage IAM for compute workloads. A Compute Engine VM in a data processing project must publish messages to a Cloud Pub/Sub topic. Your team wants only the minimum required permissions to be granted and you should avoid using the project's default service account. What should you do? (Choose 1)",
+  options:[
+    "Create a new service account and grant it roles/pubsub.editor and then attach it to the VM",
+    "Create a dedicated service account for the VM and grant it roles/pubsub.publisher and then set that service account on the instance",
+    "Create a new service account and grant it roles/pubsub.admin and then attach it to the VM",
+    "Grant roles/pubsub.publisher to the Compute Engine default service account that the VM uses"
+  ],
+  answer:[1],
+  explanation:"A dedicated service account granted only roles/pubsub.publisher provides exactly the permission needed to publish messages, without granting management of topics or subscriptions, and using a dedicated account isolates access to just this workload while avoiding the shared default service account. Granting roles/pubsub.editor is too permissive since it allows broader management actions on topics and subscriptions beyond simply publishing. Granting roles/pubsub.admin is even more excessive, allowing resource and policy management that isn't needed for a publish-only task. Using the Compute Engine default service account directly contradicts the requirement to avoid it and expands the blast radius since that account can be shared across multiple VMs."
+},
+{
+  id:"cep6-10", tags:["load-balancing"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"An online ticketing service at scrumtuous.com hosts its front end on Compute Engine. The team needs a single stable public IP that remains the same when instances are recreated or switched during blue and green deployments. They also want to keep downtime under one minute during releases and reduce operational effort. What should you implement? (Choose 1)",
+  options:[
+    "Use Cloud NAT with a static IP for outbound and publish that address to users",
+    "Configure an external HTTP(S) Load Balancer and reserve a global static IP for its frontend",
+    "Reserve a static internal IP and point Cloud DNS records to it",
+    "Reserve a static external IP and assign it directly to a single VM, then reference it in Cloud DNS"
+  ],
+  answer:[1],
+  explanation:"An external HTTP(S) load balancer provides a single global anycast IP that stays constant while backend instances are updated or replaced; blue/green deployments can attach a new managed instance group or backend service and shift traffic once health checks pass, avoiding DNS changes and keeping downtime under a minute, while the load balancer also handles health checks, failover, and SSL termination to reduce operational effort. Cloud NAT only provides outbound egress for private instances and cannot accept inbound connections, so it can't front a public website. Reserving a static internal IP is unreachable from the public internet, leaving a publicly-pointed DNS record ineffective. Reserving a static external IP tied directly to a single VM ties the address to one instance, so switching between blue and green instances requires reassigning the IP, introducing downtime and lacking the health-checking and traffic-shifting a load balancer provides."
+},
+{
+  id:"cep6-11", tags:["iam","managed-databases"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"You are onboarding five data platform interns at Norcrest Labs. As part of their training they must be able to view and update table schemas and data in a Cloud Spanner database that resides in the dev-lab project. You want a simple and scalable way to manage their access using recommended IAM practices. What should you do? (Choose 1)",
+  options:[
+    "Grant the predefined role roles/spanner.databaseUser directly to each intern's identity on the Cloud Spanner database",
+    "Add the interns to a Google Group and grant the group roles/spanner.viewer on the project that hosts the Spanner instance",
+    "Create a Google Group such as interns-spanner@example.com and grant the group roles/spanner.databaseUser on the dev-lab project then add the interns to that group",
+    "Grant the Cloud SQL Client role to the interns at the project level to enable database access"
+  ],
+  answer:[2],
+  explanation:"Creating a Google Group and granting it roles/spanner.databaseUser at the project level follows recommended IAM practice by managing access through a group with a single project-level role assignment, covering the Spanner instance and all its databases; onboarding and offboarding simply becomes changing group membership, keeping role assignment centralized, auditable, and scalable. Granting the role directly to each intern's identity requires repeating the same binding per person and doesn't scale as well as a single group-based binding. Granting roles/spanner.viewer to the group is read-only and permits viewing metadata and monitoring information but not updating schemas or modifying data, which the interns need to do. Granting the Cloud SQL Client role targets a different service entirely, since Cloud SQL roles don't apply to Cloud Spanner and would grant no access to the Spanner database."
+},
+{
+  id:"cep6-12", tags:["vpc-networking"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Lumina Retail is building workloads in a single Google Cloud VPC and wants to split its 172.20.0.0/16 network into several smaller non overlapping ranges so each application tier can be kept separate for security and administration. What should the team use in Google Cloud to partition the network address space while keeping services separated? (Choose 1)",
+  options:[
+    "Firewall rules",
+    "Create separate subnets in the VPC",
+    "Shared VPC",
+    "VPC Service Controls"
+  ],
+  answer:[1],
+  explanation:"Creating separate subnets lets you split the 172.20.0.0/16 address space into multiple smaller non-overlapping CIDR ranges while keeping everything inside one VPC, since each subnet has its own IP range and provides a clear boundary for routing and access controls, isolating application tiers for both security and administration. Firewall rules control traffic between resources but don't define or allocate IP ranges, so subnets are still needed to segment the network. Shared VPC is used to share a VPC across multiple projects and isn't a mechanism to split a single VPC network into smaller CIDR ranges; subnets would still be created to partition addresses. VPC Service Controls creates a service perimeter around Google-managed services to reduce data exfiltration risk, but it doesn't handle private IP allocation within a VPC or replace subnets for network segmentation."
+},
+{
+  id:"cep6-13", tags:["iam"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"You manage a new Google Cloud project for a compliance sensitive retail app at scrumtuous.com. A team of 12 internal auditors needs read only visibility into which IAM bindings exist across the project and they must not be able to change permissions or read customer data. How should you grant their access? (Choose 1)",
+  options:[
+    "Grant roles/viewer to the auditors Google Group",
+    "Assign roles/iam.securityReviewer to each auditor user",
+    "Grant roles/iam.policyViewer to the auditors Google Group",
+    "Grant roles/cloudasset.viewer to the auditors group"
+  ],
+  answer:[2],
+  explanation:"roles/iam.policyViewer gives read-only visibility into IAM policies and bindings across the project with no ability to modify permissions and no access to resource data, so auditors can inspect who has which roles without seeing customer information; assigning it to the group follows least privilege and keeps access easy to manage. Granting roles/viewer to the group is too broad, since the basic viewer role provides read access across many services, risking exposure to customer information beyond the minimal need to view IAM bindings. Assigning roles/iam.securityReviewer to each auditor user is wider in scope than necessary, covering a variety of security-related configurations, and it targets individual users rather than the group, which goes against recommended group-based access management. Granting roles/cloudasset.viewer focuses on asset inventory and metadata across resources; while it can surface some policy information, it's broader than necessary and doesn't target only IAM policy viewing."
+},
+{
+  id:"cep6-14", tags:["instance-groups"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"mcnz.com plans to deploy a backend service on Compute Engine using a managed instance group and you must keep the service continuously available while ensuring that only one virtual machine runs anywhere in the project to control costs. How should you configure the managed instance group? (Choose 1)",
+  options:[
+    "Use an unmanaged instance group with a single VM template and no autoscaling",
+    "Create the managed instance group with autoscaling enabled with a minimum of 1 instance and a maximum of 2 instances",
+    "Create the managed instance group with autoscaling enabled and set both the minimum and maximum to 1 instance",
+    "Create the managed instance group with autoscaling disabled and set the group size to 1 instance"
+  ],
+  answer:[2],
+  explanation:"Setting both the autoscaler's minimum and maximum to 1 instance caps the group at exactly one VM while still letting the group automatically recreate the instance if it becomes unhealthy, maintaining continuous availability without risking extra instances or higher cost; if the instance fails or is deleted, the group brings a replacement online to meet the target, and no scale-out can occur since the maximum is also one. An unmanaged instance group with a single VM template and no autoscaling doesn't create or recreate instances from a template and doesn't support autohealing, so it can't ensure continuous availability. Setting a minimum of 1 and maximum of 2 allows the group to scale out to two instances, violating the requirement to run only one VM anywhere in the project. Disabling autoscaling and fixing the group size to 1 doesn't by itself guarantee self-healing behavior, since without autoscaling and an explicit autohealing policy and health check, the group might not promptly replace an unresponsive instance, weakening continuous availability."
+},
+{
+  id:"cep6-15", tags:["bigtable-alloydb-storage"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Nimbus Ride, a micromobility operator, is building a telemetry pipeline where scooters send about 80,000 tiny non relational records each second. The data is read only occasionally for analysis and the reads are not latency sensitive. Which Google Cloud storage service is the best fit for this workload? (Choose 1)",
+  options:[
+    "Cloud Spanner",
+    "Cloud Bigtable",
+    "Cloud Storage",
+    "Firestore"
+  ],
+  answer:[1],
+  explanation:"Cloud Bigtable is a horizontally scalable NoSQL wide-column database optimized for sustained high write throughput at very large scale, commonly used for telemetry and time series workloads, and it can ingest streams reliably while keeping storage costs reasonable, integrating well with batch analytics through Dataflow or BigQuery when reads are infrequent. Cloud Spanner is a relational, strongly consistent database designed for global transactions and SQL workloads, which is unnecessary for non-relational telemetry and would add cost and complexity without benefits for this write-heavy use case. Cloud Storage is object storage for large files and blobs and isn't intended for millions of tiny records per minute, lacking efficient per-record writes and queries and requiring batching and downstream processing to be workable. Firestore is a document database for application data with index-heavy writes and practical throughput limits at collection hot spots, making it not well suited to sustaining 80,000 small writes each second for time series telemetry."
+},
+{
+  id:"cep6-16", tags:["bigtable-alloydb-storage","managed-databases"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"You are building the backend for a worldwide trivia app at PixelPeak Studios that ingests about 120 million gameplay events per day. These events must be processed as they arrive so that player scores and global leaderboards update almost immediately. You need a service that offers very low latency access and elastic scaling while remaining cost efficient. Which Google Cloud service should you choose? (Choose 1)",
+  options:[
+    "BigQuery",
+    "Cloud Spanner",
+    "Cloud Bigtable",
+    "Cloud SQL with read replicas"
+  ],
+  answer:[2],
+  explanation:"Cloud Bigtable delivers single-digit millisecond reads and writes with elastic horizontal scaling to very high throughput and efficient pricing for sustained event ingestion, together satisfying real-time score updates and global leaderboards; as a wide-column NoSQL store it excels at time series and event data, scaling by adding nodes without downtime, with row keys designed for rapid updates to per-player counters and efficient scans for leaderboard ranges. BigQuery is optimized for analytical queries over large datasets and favors throughput and complex SQL rather than sub-second point reads and writes, so streaming data in is possible but query visibility has lag and costs accumulate, making it not ideal for immediate operational updates. Cloud Spanner provides global relational consistency and SQL which would work functionally, yet it is typically higher cost for this access pattern and its latency isn't as low as a key-value NoSQL store for simple event counters and lookups. Cloud SQL with read replicas has a single primary for writes and scales reads with replicas, which introduces replication lag and write bottlenecks, so at this scale it would struggle to ingest the event volume and still provide near-instant updates to leaderboards."
+},
+{
+  id:"cep6-17", tags:["vpc-networking"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"You are the cloud engineer for a digital publishing network that serves readers in many countries. You intend to use Cloud DNS so the public site at example.com is reachable worldwide with low latency while DNS lookups are protected from spoofing and resolution remains fast. Which configuration should you implement? (Choose 1)",
+  options:[
+    "Create a private managed zone and enable DNSSEC for that zone",
+    "Provision a public managed zone and enable DNSSEC signing on the zone",
+    "Create a public managed zone and configure Cloud DNS to forward queries to an on premises resolver",
+    "Use Cloud CDN with an external HTTPS Load Balancer"
+  ],
+  answer:[1],
+  explanation:"A public managed zone in Cloud DNS serves authoritative records to the internet using a global anycast network so queries are answered from locations close to users, providing low latency for worldwide readers, and enabling DNSSEC on the zone adds cryptographic signing of DNS records for origin authentication and data integrity, protecting resolvers from spoofing or cache poisoning while validation is performed by validating resolvers without slowing resolution. A private managed zone is only resolvable within associated VPC networks and isn't reachable from the public internet, so enabling DNSSEC there wouldn't make example.com publicly reachable or provide the intended protection. A public zone configured to forward queries to an on-premises resolver is incorrect because public zones in Cloud DNS are authoritative and don't forward public queries to upstream resolvers; forwarding is used with private or forwarding zones for outbound resolution and would add latency and not provide DNSSEC signing of authoritative data. Cloud CDN with an external HTTPS Load Balancer accelerates and protects HTTP traffic, not DNS, so it doesn't configure authoritative DNS or provide DNSSEC protection for DNS lookups."
+},
+{
+  id:"cep6-18", tags:["bigquery-pubsub","data-analytics-etl"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Which GCP solution should you choose to ingest up to 50,000 JSON events per second with autoscaling, reliable delivery, and near real time transformations? (Choose 1)",
+  options:[
+    "Kafka on GKE",
+    "Cloud Run HTTP to BigQuery",
+    "Pub/Sub with Dataflow streaming",
+    "Cloud Storage with Cloud Functions"
+  ],
+  answer:[2],
+  explanation:"Pub/Sub paired with Dataflow streaming is a fully managed ingestion and processing pipeline that scales automatically, provides durable at-least-once delivery, and supports near real time transformations: Pub/Sub accepts very high event rates and durably buffers messages for reliable delivery and backpressure protection, while Dataflow streaming jobs autoscale worker capacity and apply transformations with low latency through windowing and stateful processing, with the two services integrating natively for built-in retry, dead-letter handling, and rich monitoring. Kafka on GKE can achieve high throughput and reliability but is self-managed on Kubernetes, requiring you to operate brokers, coordination services, storage, and scaling, and it lacks a managed transformation layer, making it a poorer fit when a fully managed autoscaling solution is required. Cloud Run HTTP to BigQuery pushes reliability features like retries and dead-letter queues into your own code and lacks a built-in streaming transformation engine, and BigQuery write patterns and quotas could become a bottleneck at this sustained rate without a buffering service. Cloud Storage with Cloud Functions is file-oriented rather than event-oriented, with triggers firing on object changes, which adds latency and batch behavior and doesn't offer high-throughput real-time event processing at this scale."
+},
+{
+  id:"cep6-19", tags:["infrastructure-as-code"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"At Solara Fitness your platform team wants to standardize Google Cloud environments by adopting the Cloud Foundation Toolkit. Which statement best characterizes how these templates are intended to be used? (Choose 1)",
+  options:[
+    "Cloud Foundation Toolkit templates require manual adjustments in the Google Cloud console before deployment",
+    "Cloud Foundation Toolkit includes only Deployment Manager templates and does not provide Terraform modules",
+    "Cloud Foundation Toolkit templates let you manage related Google Cloud resources together as a single deployment",
+    "Cloud Foundation Toolkit templates can provision resources on non Google cloud providers"
+  ],
+  answer:[2],
+  explanation:"Cloud Foundation Toolkit templates are opinionated templates and modules designed to compose multiple related Google Cloud resources into a repeatable unit, letting teams create and manage consistent environments with a single deploy action; the toolkit centers on infrastructure as code using reusable Terraform modules and blueprints, giving predictable, versioned, and automated deployments that improve consistency and reduce drift. The templates are intended for automated provisioning and repeatable deployments, so they do not require manual console adjustments before deployment. The toolkit primarily provides Terraform modules and blueprints, with Deployment Manager being a legacy option that is not the focus of newer implementations, so it isn't limited to Deployment Manager only. The toolkit targets Google Cloud, and although Terraform itself can work with many providers, the modules included in the Cloud Foundation Toolkit are built specifically for Google Cloud resources rather than non-Google cloud providers."
+},
+{
+  id:"cep6-20", tags:["instance-groups"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"The customer service portal for Oriole Finance runs on a regional Managed Instance Group behind an external HTTP load balancer and processes about seven million requests per minute. You need to apply a patched instance template to the existing group and you must not allow the number of VMs in that group to go down at any point during the rollout. What should you do? (Choose 1)",
+  options:[
+    "Create a new managed instance group with the updated template and add it to the load balancer backend then remove the original group afterward",
+    "Start a rolling update on the group with max-unavailable set to 1 and max-surge set to 0",
+    "Update the group to use the new template and then delete all current instances so that they are recreated",
+    "Run a rolling update on the group with max-unavailable set to 0 and max-surge set to 1"
+  ],
+  answer:[3],
+  explanation:"Setting max-unavailable to 0 ensures the managed instance group never removes an existing VM until a replacement is created and becomes healthy, while allowing a surge of 1 lets the group temporarily add extra capacity during the update so each old instance is replaced only after a new one is ready; applied per zone in a regional group, this keeps overall capacity at or above baseline, satisfying the requirement that VM count never decreases while traffic continues to be served behind the external HTTP load balancer. Creating a new managed instance group and removing the original afterward doesn't patch the existing group and ultimately reduces the original group's VM count to zero when it's removed, violating the requirement. Starting a rolling update with max-unavailable set to 1 and max-surge set to 0 reduces capacity during the update, since an instance can be taken out without any temporary replacement being created first. Deleting all current instances so they're recreated causes a sharp capacity drop and potential outage, since instances are removed before replacements are ready, directly violating the requirement."
+},
+{
+  id:"cep6-21", tags:["cloud-storage"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"A regional insurance provider is planning a budget friendly disaster recovery strategy. You need to store 12 TB of backup data in Cloud Storage and the files are typically read about once every three months. What should you do? (Choose 1)",
+  options:[
+    "Use the Nearline storage class for the bucket",
+    "Use the Coldline storage class for the bucket",
+    "Enable Cloud Storage Autoclass on the bucket",
+    "Use the Archive storage class for the bucket"
+  ],
+  answer:[1],
+  explanation:"The Coldline storage class is optimized for data accessed less than once per quarter, aligning with backups read about every three months; it offers lower storage costs than Nearline and has a 90-day minimum storage duration that matches the quarterly access pattern, making it a budget-friendly fit for disaster recovery data with infrequent reads and acceptable per-retrieval charges when a restore is needed. Nearline is intended for data accessed about once a month and costs more to store than Coldline for this access pattern, so it wouldn't optimize cost for quarterly reads. Enabling Autoclass is unnecessary since the access pattern is already known and predictable, and Autoclass adds a small management fee and may switch classes over time, adding overhead without benefit when selecting Coldline directly gives predictable lower cost. Archive is designed for data accessed less than once per year and has a 365-day minimum storage duration with higher retrieval costs, so quarterly reads could incur early deletion charges and higher access costs, making Coldline more appropriate."
+},
+{
+  id:"cep6-22", tags:["gke-kubernetes"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"BlueCart Insights runs applications on Google Kubernetes Engine in Google Cloud. Each customer is given a single Pod and customers can run untrusted code within their own Pod. You need to provide strong isolation so that a compromised tenant workload cannot affect the node kernel or other tenants on the cluster. What should you implement? (Choose 1)",
+  options:[
+    "Require Binary Authorization so only approved container images are deployed",
+    "Enable GKE Sandbox using gVisor by creating a dedicated node pool and set runtimeClassName to gvisor on tenant Pods",
+    "Apply Kubernetes NetworkPolicy to block traffic between tenant namespaces",
+    "Use a nodeSelector to schedule those Pods onto nodes that use the cos_containerd image"
+  ],
+  answer:[1],
+  explanation:"GKE Sandbox uses gVisor to run each Pod in a user-space kernel that intercepts Linux system calls, creating a strong isolation boundary that protects the node kernel and other tenants even when customers run untrusted code; implementing it requires creating a dedicated node pool that supports GKE Sandbox and configuring tenant Pods with runtimeClassName set to gvisor, ensuring only intended Pods run sandboxed and land on capable nodes. Requiring Binary Authorization enforces image admission policy and supply chain controls but doesn't provide runtime isolation or protect the node kernel from a compromised workload. Applying Kubernetes NetworkPolicy only limits network communication between namespaces and doesn't isolate the kernel or stop system-call-level attacks that could lead to node compromise. Using a nodeSelector to target nodes with a hardened image like cos_containerd doesn't add the syscall interception layer that GKE Sandbox with gVisor provides, so it doesn't meet the requirement for strong isolation from the node kernel."
+},
+{
+  id:"cep6-23", tags:["resource-hierarchy"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"At mcnz.com a compliance audit requires that business groups operate in isolated environments. Leadership asks you to set up a new Google Cloud organization and to recommend the approach that requires the least effort to handle existing workloads and resources. What should you suggest? (Choose 1)",
+  options:[
+    "Open a separate billing account and link current projects to it",
+    "Rebuild every environment as brand new projects in the new organization",
+    "Use Project Mover or Resource Manager to transfer the existing projects into the new organization",
+    "Keep one organization and enforce isolation with VPC Service Controls or dedicated folders"
+  ],
+  answer:[2],
+  explanation:"Using Project Mover or Resource Manager to transfer existing projects into the new organization meets the isolation requirement with the least effort, since it moves projects as-is while preserving project identities and most configurations, avoiding a rebuild and reducing disruption to running workloads; project numbers and most resource references are kept, with any needed updates to IAM inheritance, organization policies, Shared VPC attachments, and service accounts planned during the move rather than rearchitecting from scratch. Opening a separate billing account only changes who pays for usage and creates no administrative or security boundary, leaving projects in the same organization, which doesn't satisfy the isolation requirement. Rebuilding every environment as brand-new projects could achieve isolation but is high effort and high risk, requiring extensive reconfiguration and data/service migration, which conflicts with the least-effort requirement. Keeping one organization and using VPC Service Controls or folders conflicts with the direction to set up a new organization, and folders aren't strict isolation boundaries; service perimeters reduce data exfiltration risk but don't replace organizational separation when compliance requires it."
+},
+{
+  id:"cep6-24", tags:["cloud-storage","managed-databases","bigquery-pubsub"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"A digital publisher at example.com needs to design storage for three distinct data types that include user uploaded media files, ACID compliant order transactions, and interactive analytics on many terabytes of clickstream logs. You want to use managed Google Cloud services that match each need while keeping performance high and costs reasonable. Which services should you select for unstructured objects, transactional workloads, and large scale analytics? (Choose 1)",
+  options:[
+    "Firestore for document oriented content, Bigtable for transactional records, and Dataproc for analytics processing",
+    "Cloud Storage for object files, Cloud SQL for relational transactions, and BigQuery for large scale analytics",
+    "Cloud SQL for every data category to maintain a single platform",
+    "Cloud Storage for transactional data, Bigtable for analytics, and Firestore for unstructured content"
+  ],
+  answer:[1],
+  explanation:"Cloud Storage is optimized for durable, highly available object storage that scales transparently for large user-uploaded media files, with cost-effective storage classes and lifecycle policies, plus integration with CDNs and signed URLs for secure delivery; Cloud SQL provides a managed relational database with strong consistency and transactional guarantees for ACID order transactions, supporting familiar engines, high availability, automated backups, and read replicas; and BigQuery delivers a serverless columnar data warehouse with SQL and separated storage/compute for interactive analytics over many terabytes of clickstream logs, with predictable cost controls and strong integration with streaming ingestion and BI tools. Using Firestore, Bigtable, and Dataproc is inappropriate since a document database isn't ideal for large binary media files, a wide-column NoSQL store doesn't provide full relational transactions, and a managed Hadoop/Spark service requires cluster management and is less cost-efficient for interactive SQL analytics. Using Cloud SQL for every category is unsuitable since storing large media as relational rows is inefficient and expensive, and a relational OLTP engine doesn't scale or perform well for multi-terabyte analytical scans. Using Cloud Storage for transactional data, Bigtable for analytics, and Firestore for unstructured content is incorrect because object storage doesn't support relational transactions, a wide-column NoSQL store isn't built for ad hoc SQL analytics, and a document database isn't the right place for serving large media files."
+},
+
 ];
 
 if (typeof module !== "undefined") { module.exports = QUESTION_BANK; }

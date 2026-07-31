@@ -805,6 +805,9 @@ document.getElementById("resetStatsBtn").addEventListener("click", async ()=>{
 });
 
 // ---------------- QUESTION BANK BROWSER ----------------
+// Topic folders start collapsed (there are 300+ questions); expanded state lives only
+// for the session so re-opening the tab starts fresh, but stays put while you browse.
+let bankExpandedTopics = new Set();
 function renderBank(){
   const wrap = document.getElementById("bankList");
   wrap.innerHTML = "";
@@ -812,8 +815,17 @@ function renderBank(){
     const qs = QUESTION_BANK.filter(q=>q.tags.includes(t));
     if(qs.length===0) return;
     const group = document.createElement("div");
-    group.className = "bank-topic-group";
-    group.innerHTML = `<h3>${TOPIC_NAMES[t]} <span class="hint">(${qs.length})</span></h3>`;
+    group.className = "bank-topic-group" + (bankExpandedTopics.has(t) ? "" : " collapsed");
+    const heading = document.createElement("h3");
+    heading.className = "bank-topic-toggle";
+    heading.innerHTML = `<span class="bt-chevron">▶</span> ${TOPIC_NAMES[t]} <span class="hint">(${qs.length})</span>`;
+    heading.addEventListener("click", ()=>{
+      const collapsed = group.classList.toggle("collapsed");
+      if(collapsed) bankExpandedTopics.delete(t); else bankExpandedTopics.add(t);
+    });
+    group.appendChild(heading);
+    const body = document.createElement("div");
+    body.className = "bank-topic-body";
     qs.forEach(q=>{
       const item = document.createElement("div");
       item.className = "bank-q";
@@ -822,11 +834,20 @@ function renderBank(){
       item.innerHTML = `<div class="bq-text">${originTag}${q.question}</div>
         <div class="bq-answer">Answer: ${correctText}<br><br>${q.explanation}</div>`;
       item.addEventListener("click", ()=>item.classList.toggle("open"));
-      group.appendChild(item);
+      body.appendChild(item);
     });
+    group.appendChild(body);
     wrap.appendChild(group);
   });
 }
+document.getElementById("bankExpandAllBtn").addEventListener("click", ()=>{
+  bankExpandedTopics = new Set(Object.keys(TOPIC_NAMES));
+  renderBank();
+});
+document.getElementById("bankCollapseAllBtn").addEventListener("click", ()=>{
+  bankExpandedTopics = new Set();
+  renderBank();
+});
 
 // ---------------- backup controls ----------------
 document.getElementById("exportBtn").addEventListener("click", exportState);
