@@ -2261,6 +2261,669 @@ const QUESTION_BANK = [
   explanation:"Cloud Run creates and removes instances based on incoming request load with very little operational overhead, letting it react within seconds to a 25x surge while scaling to zero (and its cost) when idle. App Engine Standard's automatic scaling is instance-based and often needs a minimum-instances setting to avoid cold starts, which adds idle cost, and it doesn't offer the same per-request scaling and default scale-to-zero behavior. A Compute Engine managed instance group depends on provisioning VMs, which typically takes minutes, so it can't react within seconds from zero, and keeping at least one warm instance to avoid latency usually adds idle cost. A single large VM sized for peak load means paying for that peak capacity constantly and can't elastically respond to sudden surges at all."
 },
 
+// ============ CERTIFICATIONEXAMS.PRO: exam3.html PRACTICE QUESTIONS (10) ============
+{
+  id:"cep3-01", tags:["apis-quotas-billing","instance-groups"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"CoralBay Retail operates a regional managed instance group in us-east1 based on an instance template that assigns an external IP to every VM. When the group tries to scale from 8 to 24 instances, creation fails with the API error 'Quota IN_USE_ADDRESSES exceeded.' They want the fastest remediation that keeps the design unchanged and lets the group scale.",
+  options:[
+    "Move the managed instance group to a different region where the address quota is available",
+    "Change the instance template to use ephemeral external IPs instead of static addresses",
+    "Request a quota increase for external IP addresses in the affected region for the project",
+    "Enable Cloud NAT and update the template to remove external IPs from the VMs"
+  ],
+  answer:[2],
+  explanation:"Requesting a quota increase for external IP addresses in that region is the fastest fix that restores scaling without changing the managed instance group or its template at all; once approved, the group can scale to the desired size with no further modification. Moving to a different region is slower and changes the deployment's footprint, requiring resources to be recreated elsewhere. Switching to ephemeral external IPs doesn't help because ephemeral addresses count toward the same IN_USE_ADDRESSES quota, and it would still require a template update and rolling replacement. Enabling Cloud NAT and removing external IPs changes the design (removing public IPs from each instance) and requires reconfiguration and instance recreation, violating the 'keep the design unchanged' requirement."
+},
+{
+  id:"cep3-02", tags:["iam"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"You're configuring access for the on-call operations group at BlueRiver Analytics to manage Compute Engine VMs in a production project. They must be able to start and stop VMs when needed, but must not be able to change VM configurations or gain permissions to any other Google Cloud resources.",
+  options:[
+    "Assign the roles/compute.instanceAdmin.v1 role to the group",
+    "Define a custom IAM role that only includes compute.instances.start and compute.instances.stop and grant it to the group",
+    "Assign the roles/editor role to the group",
+    "Grant the roles/iam.serviceAccountUser role to the group"
+  ],
+  answer:[1],
+  explanation:"A custom role containing only the start and stop permissions grants exactly what's needed with nothing extra, meeting the strict 'no configuration changes, no other resource access' constraint. roles/compute.instanceAdmin.v1 is too broad, allowing creation, deletion, and modification of instances, metadata, and disks, which the scenario explicitly forbids. roles/editor grants sweeping write access across many services, far beyond the narrow start/stop need. roles/iam.serviceAccountUser doesn't even grant VM start/stop permissions; it instead lets the group act as service accounts, which could unintentionally widen access when combined with other roles."
+},
+{
+  id:"cep3-03", tags:["cloud-run-functions"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"A subscription video service at example.com is building a payments workflow (authorizations, captures, refunds, daily reconciliation reports) where each capability is an independent Dockerized microservice. Traffic can spike up to 25x during premiere weekends and short promotions, and the platform must scale rapidly with minimal management effort and high availability.",
+  options:[
+    "Run the containers on a Compute Engine managed instance group with autoscaling enabled",
+    "Deploy each microservice as a separate Cloud Run service with automatic scaling",
+    "Use Google Kubernetes Engine Autopilot with Horizontal Pod Autoscaler for each microservice",
+    "Combine the containers into one image and deploy it on App Engine flexible environment"
+  ],
+  answer:[1],
+  explanation:"Deploying each microservice as its own Cloud Run service scales to zero when idle and scales out rapidly per request during peaks, matches the premiere-weekend/promotion traffic pattern, runs across multiple zones for high availability, and lets each service scale and deploy independently with minimal management. A Compute Engine MIG requires managing instance templates, OS images, and load balancers, with slower scale-out and more operational overhead than a serverless platform. GKE Autopilot with HPA reduces node management but still adds Kubernetes configuration complexity, and pod/cluster scale-up can lag sudden bursts, making it not the minimal-management path. Combining everything into one App Engine flexible image removes each microservice's ability to scale independently, and App Engine flexible has slower instance startup, making it less responsive to bursty traffic."
+},
+{
+  id:"cep3-04", tags:["cloud-operations","bigquery-pubsub"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Which export destination supports retaining Cloud Audit Logs for 10 years and performing ad hoc SQL analysis?",
+  options:[
+    "Cloud Storage",
+    "BigQuery",
+    "Cloud Spanner",
+    "Cloud Bigtable"
+  ],
+  answer:[1],
+  explanation:"BigQuery is a native Cloud Logging export destination where a sink can route audit logs into a dataset, using time-partitioned tables with expiration settings to satisfy a 10-year retention policy while still offering serverless, standard SQL for exploratory analysis of large log volumes. Cloud Storage can archive data cheaply for 10 years but has no built-in SQL engine, requiring external tables or extra pipelines to support ad hoc querying. Cloud Spanner is a transactional relational database and isn't a supported Cloud Logging sink; it's built for OLTP, not large-scale log analytics. Cloud Bigtable is a NoSQL wide-column store, also not a direct Logging sink, and it lacks native SQL querying entirely."
+},
+{
+  id:"cep3-05", tags:["infrastructure-as-code"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"A mid-sized media company's platform team must provision and manage distinct Google Cloud projects for development, QA, UAT, and production on a two-week release cadence, requiring fully automated creation and updates with minimal human error and consistent configurations across environments.",
+  options:[
+    "Use Deployment Manager with separate configurations for each project environment",
+    "Configure a Cloud Build pipeline that runs gcloud scripts when a new environment is requested",
+    "Implement Terraform with reusable modules for project and resource provisioning and use environment specific variable files",
+    "Use Config Connector with GitOps and manage resources as Kubernetes manifests synchronized from Git"
+  ],
+  answer:[2],
+  explanation:"Terraform with reusable modules and per-environment variable files gives idempotent, declarative plans/applies that integrate cleanly with CI to support a two-week cadence of fully automated, consistent environment creation and updates. Deployment Manager is in maintenance mode with a smaller ecosystem and fewer modern features, making it a weaker long-term choice for a growing multi-environment platform. A Cloud Build pipeline running imperative gcloud scripts is harder to keep idempotent and consistent, and is more prone to configuration drift than a declarative IaC tool. Config Connector with GitOps works well for managing Kubernetes-style resources, but project creation and org-level resources are more complex under this model, adding operational overhead versus a straightforward IaC-based provisioning workflow."
+},
+{
+  id:"cep3-06", tags:["bigtable-alloydb-storage"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"BlueMart uses Cloud Bigtable to store point-of-sale telemetry, and over the past 90 days has seen higher read latency clustering around certain contiguous row key ranges during busy shopping times. They want to pinpoint exactly where the hotspots occur and make informed changes to reduce them.",
+  options:[
+    "Create an additional column family to partition the table for faster lookups",
+    "Add more nodes to the Bigtable cluster to scale read capacity",
+    "Use Bigtable Key Visualizer to find hotspot row ranges and adjust the key design and access pattern",
+    "Analyze request latency in Cloud Trace to pinpoint slow service calls"
+  ],
+  answer:[2],
+  explanation:"Key Visualizer provides an interactive heatmap of metrics across contiguous row key ranges over time, directly showing exactly where read latency spikes during busy periods so the row key design and access pattern can be adjusted to fix it. Adding a column family doesn't partition data across nodes — Bigtable distributes by row key range, and column families mainly control storage layout and garbage collection, not load distribution. Adding more nodes doesn't help because a hotspot concentrates load on a small number of tablets that stay bottlenecked regardless of overall cluster size; the row key distribution itself needs to change. Cloud Trace shows application-level latency and RPC paths but has no visibility into contiguous hot row ranges causing storage-level hotspots inside Bigtable."
+},
+{
+  id:"cep3-07", tags:["managed-databases"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Which Google Cloud database offers global strong consistency with distributed transactions across regions and can horizontally scale to about 2 million writes and 5 million reads per minute?",
+  options:[
+    "Cloud Bigtable",
+    "Cloud Spanner",
+    "AlloyDB"
+  ],
+  answer:[1],
+  explanation:"Cloud Spanner provides global strong consistency with ACID distributed transactions across regions via synchronous replication and the TrueTime API, and scales horizontally to sustain millions of writes and reads per minute while preserving consistency and availability across multi-region configurations. Cloud Bigtable is a NoSQL wide-column store without multi-row or cross-table ACID transactions, and its multi-cluster replication favors eventual consistency for remote replicas rather than global strong consistency. AlloyDB is a PostgreSQL-compatible service that is primarily regional, with high availability within a region and optional cross-region read replicas, but it doesn't provide globally distributed transactions with strong cross-region consistency."
+},
+{
+  id:"cep3-08", tags:["bigquery-pubsub"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Which fully managed Google Cloud service should be used to ingest approximately ten million events per hour and deliver them to multiple subscribers with low latency?",
+  options:[
+    "Cloud Dataflow",
+    "Cloud Pub/Sub",
+    "Pub/Sub Lite"
+  ],
+  answer:[1],
+  explanation:"Cloud Pub/Sub is a fully managed, global messaging service built to ingest high volumes of events and fan them out to many independent subscribers with low latency, supporting multiple subscriptions per topic and both push and pull delivery — a direct match for distributing about ten million events per hour. Cloud Dataflow is a managed stream/batch processing engine, not a low-latency fan-out message broker; it's meant to transform or enrich data rather than serve as the primary ingestion/distribution layer. Pub/Sub Lite is not fully managed — you must provision and manage zones yourself, and its zonal topics carry different availability/management trade-offs, so despite handling high throughput it doesn't meet the 'fully managed' requirement."
+},
+{
+  id:"cep3-09", tags:["vpc-networking"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"A team needs to bring up four Compute Engine VMs in a staging project. The instances must accept inbound TCP connections on port 8080 and allow administrators to connect via RDP, following Google-recommended VPC firewall rule practices.",
+  options:[
+    "Create an ingress firewall rule that permits TCP traffic on ports 8080 and 3389 and leave the target as all instances in the network",
+    "Add a shared network tag to the VMs and create an ingress firewall rule that allows UDP on port 8080 and TCP on port 636 using that tag as the target",
+    "Assign a common network tag to the four VMs and create a single ingress firewall rule that allows TCP ports 8080 and 3389 with that tag set as the target",
+    "Use gcloud to create an egress firewall rule that references the instances network tag and opens ports 8080 and 3389"
+  ],
+  answer:[2],
+  explanation:"An ingress rule allowing TCP on ports 8080 and 3389 (RDP's actual port/protocol), scoped to a shared network tag on just those four VMs, satisfies both connectivity needs while following Google's recommendation to scope firewall rules to specific targets (tags or service accounts) rather than the whole network, reducing blast radius. Targeting 'all instances in the network' instead of a tag applies the rule far more broadly than recommended. The UDP-8080/TCP-636 option is wrong on protocol (8080 is conventionally TCP, not UDP) and port (636 is LDAP over SSL, not RDP). An egress rule is the wrong direction entirely — the requirement is inbound access, which must be implemented with an ingress rule."
+},
+{
+  id:"cep3-10", tags:["cloud-storage"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"In Cloud Storage with object versioning enabled, which lifecycle configuration transitions only noncurrent object versions to a storage class suited for monthly access and edits after 30 days?",
+  options:[
+    "Enable Autoclass on the bucket",
+    "Lifecycle rule to move noncurrent versions to Coldline after 30 days",
+    "Lifecycle rule to move noncurrent versions to Nearline after 30 days",
+    "Lifecycle rule to move all objects to Nearline after 30 days"
+  ],
+  answer:[2],
+  explanation:"A lifecycle rule targeting only noncurrent versions and moving them to Nearline after 30 days leaves the current live object untouched, and Nearline is designed for data accessed roughly monthly while still supporting occasional reads/writes at reasonable cost — a direct match. Autoclass automatically adjusts storage classes for all objects based on observed access patterns, but it doesn't specifically target only noncurrent versions after a fixed number of days. Coldline is optimized for access less than once per quarter and has higher retrieval costs, making it a mismatch for monthly edits. Moving 'all objects' to Nearline would also move the current live object, which the requirement explicitly excludes."
+},
+
+// ============ CERTIFICATIONEXAMS.PRO: exam2.html PRACTICE QUESTIONS (10) ============
+{
+  id:"cep2-01", tags:["iam","bigquery-pubsub"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"A streaming media startup has moved its reporting workloads to BigQuery. The data insights team runs queries against BigQuery datasets to refine ad spend for customer growth, and contractors rotate on and off the team roughly every 90 days. They need to follow Google-recommended IAM practices while keeping administration simple and permissions minimal.",
+  options:[
+    "Create a Cloud Identity account for each analyst and grant BigQuery Data Viewer to each account",
+    "Create a Google Group for the analysts and grant BigQuery Data Owner to that group",
+    "Place the analysts in a Google Group and grant BigQuery Job User at the project level",
+    "Place the analysts in a Google Group and grant BigQuery Data Viewer on the required datasets"
+  ],
+  answer:[3],
+  explanation:"Placing rotating analysts in a Google Group and granting BigQuery Data Viewer scoped to just the needed datasets follows least privilege and keeps administration simple, since adding/removing contractors is just a group membership change. Granting roles to individual Cloud Identity accounts increases administrative overhead and doesn't scale well as contractors rotate; Google recommends managing access via groups instead. Data Owner on a group is excessive since it allows modifying/deleting data, violating least privilege for a read-only reporting use case. BigQuery Job User only allows running jobs, not reading datasets, and it's scoped at the broader project level rather than the narrower dataset level needed here."
+},
+{
+  id:"cep2-02", tags:["data-analytics-etl","bigquery-pubsub"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"scrumtuous.com is building a new analytics platform that must process about 3 million clickstream events per hour, ingest nightly partner files of roughly 200 GB, store data durably, and support large-scale SQL analytics with minimal operations overhead.",
+  options:[
+    "Configure Cloud SQL as the central warehouse for analytics and ingestion workloads",
+    "Use BigQuery as the analytical store and build Dataflow pipelines for both streaming ingestion and batch loads",
+    "Deploy Dataproc with Spark and use Cloud Storage for data at rest and Spark Structured Streaming for event ingestion",
+    "Make Cloud Storage the processing layer and connect Pub/Sub for ingesting data"
+  ],
+  answer:[1],
+  explanation:"BigQuery as the serverless analytical warehouse paired with Dataflow (which unifies streaming and batch processing) matches both ingestion patterns: a streaming pipeline can read clickstream events from Pub/Sub and write to BigQuery via the Storage Write API, while a batch pipeline loads the nightly 200GB files from Cloud Storage — both autoscale and are fully managed, keeping ops overhead low. Cloud SQL is built for transactional workloads, not large-scale analytics, and has storage/concurrency limits that would create unnecessary constraints here. Dataproc with Spark requires managing clusters and doesn't provide a serverless analytical warehouse on its own, needing extra components to match BigQuery's ease and performance. Cloud Storage is just durable object storage, not a processing engine or SQL warehouse, so pairing it with Pub/Sub for ingestion still leaves no processing/analytics layer."
+},
+{
+  id:"cep2-03", tags:["cloud-run-functions"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Which Google Cloud service provides a fully managed cron scheduler to run jobs every 45 minutes and at 01:00 UTC each day?",
+  options:[
+    "Cloud Tasks",
+    "Cloud Scheduler",
+    "Workflows",
+    "Cloud Functions"
+  ],
+  answer:[1],
+  explanation:"Cloud Scheduler is the fully managed cron service where you define standard cron schedules that reliably trigger HTTP endpoints or publish to Pub/Sub, letting you set one job every 45 minutes and another daily at 01:00 UTC, with time zone selection and retry configuration. Cloud Tasks is a managed queue for delivering asynchronous tasks to workers; it doesn't provide cron-style scheduling to kick off runs at fixed times. Workflows orchestrates steps across services and APIs but has no built-in scheduler and typically relies on an external trigger. Cloud Functions provides event-driven compute to run code; it's not a scheduling service and is commonly triggered by a scheduler rather than acting as one."
+},
+{
+  id:"cep2-04", tags:["instance-groups"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"A team at Orchard Analytics wants to run a web tier on Compute Engine that grows and shrinks automatically based on load, relying on an instance template. In what order should they perform the tasks to build an autoscaled managed instance group using that template?",
+  options:[
+    "Create an instance template and enable autoscaling on the template, then create a managed instance group from that template",
+    "First create an instance template, then create a managed instance group from it, and finally configure autoscaling on the group",
+    "Create the managed instance group first, then build an instance template and attach it to the existing group and turn on autoscaling",
+    "Use an unmanaged instance group created with Deployment Manager and attach an autoscaler to control scaling"
+  ],
+  answer:[1],
+  explanation:"The correct order is template first (defining VM settings), then a managed instance group built from that template, and finally autoscaling configured on the group itself, since the autoscaler adjusts group size rather than modifying the template. Autoscaling can't be configured directly on an instance template — the autoscaler always attaches to a managed instance group, not a template. A managed instance group requires a template to be created in the first place, so you can't create the group before the template exists (though the template can be updated later). Unmanaged instance groups don't support autoscaling at all; the autoscaler only works with managed instance groups."
+},
+{
+  id:"cep2-05", tags:["cloud-storage"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"An insurance startup needs to store sensitive claim PDFs in Google Cloud with strong security while keeping them readily accessible. Files are read often during the first 45 days after upload and rarely afterward, but when older files are requested the team expects low latency access.",
+  options:[
+    "Enable Autoclass on a dual-region Cloud Storage bucket so objects move between Standard, Nearline and colder tiers automatically",
+    "Keep objects in a Regional storage bucket and have an administrator change them to Nearline after 45 days",
+    "Store files in the Standard storage class and set an Object Lifecycle Management rule to transition them to Nearline after 45 days",
+    "Use Multi-Region storage for new files and automatically transition them to Archive after 45 days"
+  ],
+  answer:[2],
+  explanation:"Starting in Standard (optimized for the frequent first-45-day reads) and using a lifecycle rule to auto-transition to Nearline afterward lowers storage cost while keeping millisecond-latency access for the rare later requests, and Cloud Storage IAM plus CMEK can secure data across all classes. Autoclass is less appropriate here because the access pattern is already known and predictable (a clean 45-day cutoff), whereas Autoclass may shift objects to colder classes with less predictable retrieval costs, and a dual-region location adds unneeded cost. Manual administrator changes after 45 days are error-prone and don't scale as well as automated lifecycle rules. Transitioning straight to Archive after 45 days would make the still-occasional later reads unnecessarily expensive, since Archive carries higher retrieval costs and a long minimum storage duration."
+},
+{
+  id:"cep2-06", tags:["managed-databases"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Which native Google Cloud feature can automatically scale Cloud Spanner capacity based on CPU utilization?",
+  options:[
+    "Cloud Scheduler script to set Spanner capacity on a fixed schedule",
+    "Cloud Monitoring alert with Cloud Run webhook to adjust Spanner processing units",
+    "Enable Compute Engine autoscaler on the Spanner instance"
+  ],
+  answer:[1],
+  explanation:"A Cloud Monitoring alert that watches Spanner CPU utilization and fires a webhook to a Cloud Run service, which then calls the Spanner Admin API to update processing units, creates a native, metrics-driven feedback loop that reacts to actual load. A Cloud Scheduler-driven fixed schedule can't respond to sudden spikes or dips in CPU load, so it isn't true utilization-based autoscaling. The Compute Engine autoscaler only works with managed instance groups and VM instances; Cloud Spanner is a fully managed service scaled through its own Admin API, not the Compute Engine autoscaler."
+},
+{
+  id:"cep2-07", tags:["cloud-storage"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Aurora Booksellers stores application artifacts in Cloud Storage, uploaded once and processed later. Objects are read frequently for the first 45 days, then only rarely for the rest of the first year, and compliance requires retaining them for three years. They want Object Lifecycle Management configured to minimize storage cost while meeting these access and retention needs.",
+  options:[
+    "Create lifecycle rules to keep objects in Nearline for 45 days and then transition them to Archive for three years",
+    "Create lifecycle rules to keep objects in Standard for 45 days then move them to Archive for three years",
+    "Create lifecycle rules to keep objects in Standard for 45 days then transition to Coldline until the object age reaches one year and finally move them to Archive for the next two years",
+    "Create lifecycle rules to keep objects in Nearline for 45 days then transition to Coldline until one year from creation and finally move them to Archive for two additional years"
+  ],
+  answer:[2],
+  explanation:"Standard for the first 45 days avoids retrieval fees during frequent reads, Coldline fits the 'occasional access' period through month twelve at low storage cost with practical retrieval, and Archive for the final two years offers the lowest storage price once access is nearly nonexistent — this progression matches the described access pattern precisely (paired with a bucket retention policy to enforce the 3-year retention). Starting in Nearline during the frequent first-45-days would add retrieval costs, since Nearline targets sub-monthly access, not daily reads. Going straight from Standard to Archive skips the Coldline stage suited to months 2-12 of occasional access, making those reads needlessly expensive in Archive. Starting in Nearline (instead of Standard) for the first 45 days again adds retrieval charges during a period of genuinely frequent access."
+},
+{
+  id:"cep2-08", tags:["service-accounts","cloud-storage"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"Compute Engine VMs must upload logs to the foo-logs-archive bucket with permission only to create objects. Which IAM configuration provides the least privilege?",
+  options:[
+    "Use the default Compute Engine service account with the full storage access scope on the VMs",
+    "Create a dedicated service account for the instance group and grant it Storage Object Creator on the foo-logs-archive bucket then attach that service account to the VMs",
+    "Grant the instance service account the Storage Admin role on the project",
+    "Grant the instance service account the Storage Object Admin role on the foo-logs-archive bucket"
+  ],
+  answer:[1],
+  explanation:"A dedicated service account granted only Storage Object Creator on the specific bucket allows writing new objects but not reading, listing, overwriting, or deleting — exactly matching the 'create objects only' requirement at the narrowest scope. The default service account with full storage access scope is too coarse; scopes don't restrict specific actions like deletion or listing, and the default account can carry broader permissions than needed. Storage Admin at the project level grants full administrative control over all Cloud Storage resources in the project, far beyond creating objects in one bucket. Storage Object Admin on the bucket still includes read, overwrite, and delete permissions, violating the 'only create' requirement."
+},
+{
+  id:"cep2-09", tags:["apis-quotas-billing"], type:"single", official:false, origin:"certificationexams.pro",
+  question:"An organization needs an automated cost summary that runs every 10 days, groups costs by project, and produces a report that can be shared.",
+  options:[
+    "Cloud Monitoring dashboards",
+    "Cloud Billing budget with Pub/Sub and Cloud Functions to BigQuery",
+    "Export Cloud Billing to BigQuery then schedule aggregations and use Looker Studio auto refresh",
+    "Cloud Billing reports in the console"
+  ],
+  answer:[2],
+  explanation:"Exporting Cloud Billing data to BigQuery gives detailed, project-tagged cost records that a scheduled query can aggregate every 10 days into a reporting table, which a Looker Studio report (with auto-refresh) can then present and share — directly matching the periodic, shareable, project-grouped requirement. Cloud Monitoring dashboards focus on infrastructure/application metrics and logs, not detailed billing line items, and can't run scheduled SQL aggregations. A Billing budget with Pub/Sub and Cloud Functions is designed for threshold-based alerts, not scheduled time-based summaries, adding complexity without delivering reliable 10-day project aggregation. Billing reports in the console are ad hoc visualizations meant for in-console viewing, not automated delivery on a fixed cadence or sharing outside the console."
+},
+{
+  id:"cep2-10", tags:["vm-manager-access"], type:"multi", official:false, origin:"certificationexams.pro",
+  question:"Your team at mcnz.com needs to reach a Compute Engine VM running Ubuntu 22.04 LTS, and no one has any preexisting SSH keys on the instance. Which methods allow you to connect to this VM?",
+  options:[
+    "Use Cloud Load Balancing",
+    "Open an SSH session from the Cloud Console",
+    "Connect with RDP",
+    "Run gcloud compute ssh to connect"
+  ],
+  answer:[1,3],
+  explanation:"Both the Cloud Console's browser-based SSH and the gcloud compute ssh CLI command automatically generate a temporary SSH key pair and add the public key to instance or project metadata (or use OS Login if enabled), so no preexisting keys are required for either method — both work out of the box for this Ubuntu VM. Cloud Load Balancing isn't a remote access method at all; it only distributes client traffic to backends and doesn't provide interactive shell access or inject SSH keys. RDP is the Windows remote desktop protocol and isn't the standard or supported login method for a Linux (Ubuntu) VM by default."
+},
+
+// ============ GITHUB PRACTICE QUESTIONS (first 60 of source set) ============
+{
+  id:"gh-01", tags:["instance-groups","load-balancing"], type:"single", official:false, origin:"GitHub",
+  question:"Your company needs to deploy a web application that can automatically scale based on traffic. The application consists of a frontend and backend. Which Google Cloud service combination would be most appropriate?",
+  options:["App Engine Standard Environment for both frontend and backend","Compute Engine with managed instance groups and Cloud Load Balancing","Cloud Run for frontend and Cloud Functions for backend","Google Kubernetes Engine with Horizontal Pod Autoscaler"],
+  answer:[1],
+  explanation:"Compute Engine with managed instance groups provides auto-scaling capabilities, and Cloud Load Balancing distributes traffic effectively. This is a classic scalable architecture pattern."
+},
+{
+  id:"gh-02", tags:["cloud-storage"], type:"single", official:false, origin:"GitHub",
+  question:"You need to store application logs that will be accessed frequently for the first 30 days, then rarely accessed for up to 1 year. What Cloud Storage class configuration should you use?",
+  options:["Standard for all data","Nearline for all data","Standard with lifecycle policy to move to Nearline after 30 days","Regional with lifecycle policy to move to Coldline after 30 days"],
+  answer:[2],
+  explanation:"Standard storage for frequent access (first 30 days), then lifecycle policy automatically moves data to Nearline for infrequent access, optimizing costs."
+},
+{
+  id:"gh-03", tags:["cloud-run-functions"], type:"single", official:false, origin:"GitHub",
+  question:"Your team needs to deploy a containerized application that requires exactly 2 vCPUs and 4GB RAM. The application must run 24/7 with minimal management overhead. Which service should you choose?",
+  options:["Cloud Functions","App Engine Flexible Environment","Cloud Run","Compute Engine"],
+  answer:[2],
+  explanation:"Cloud Run is ideal for containerized applications with specific resource requirements and provides serverless scaling with minimal management."
+},
+{
+  id:"gh-04", tags:["managed-databases"], type:"single", official:false, origin:"GitHub",
+  question:"You are migrating a MySQL database to Google Cloud. The database is currently 500GB and requires high availability with automatic failover. Which option should you choose?",
+  options:["Cloud SQL for MySQL with High Availability configuration","Cloud Spanner","Firestore in Datastore mode","MySQL on Compute Engine with manual replication"],
+  answer:[0],
+  explanation:"Cloud SQL for MySQL with HA configuration provides automatic failover, managed backups, and is perfect for traditional MySQL workloads."
+},
+{
+  id:"gh-05", tags:["gke-kubernetes","iam"], type:"single", official:false, origin:"GitHub",
+  question:"Your application running on GKE needs to access Cloud Storage buckets. What is the most secure way to provide these permissions?",
+  options:["Create a service account key and store it in a Kubernetes Secret","Use Workload Identity to bind Kubernetes Service Account to Google Service Account","Grant permissions directly to the GKE node service account","Use Application Default Credentials with gcloud auth"],
+  answer:[1],
+  explanation:"Workload Identity is the recommended secure method to access Google Cloud services from GKE without storing service account keys."
+},
+{
+  id:"gh-06", tags:["infrastructure-as-code"], type:"single", official:false, origin:"GitHub",
+  question:"You need to implement a CI/CD pipeline that automatically builds and deploys code when changes are pushed to a Git repository. Which Google Cloud service should you use?",
+  options:["Cloud Scheduler","Cloud Build","Cloud Composer","Cloud Dataflow"],
+  answer:[1],
+  explanation:"Cloud Build is Google Cloud's CI/CD service that can automatically trigger builds from Git repositories and deploy applications."
+},
+{
+  id:"gh-07", tags:["vpc-networking"], type:"single", official:false, origin:"GitHub",
+  question:"Your company needs to ensure that all VM instances in a specific subnet cannot access the internet directly but can still receive updates from Google's update servers. How should you configure this?",
+  options:["Create a firewall rule blocking all outbound traffic","Use Private Google Access and remove external IP addresses from VMs","Configure Cloud NAT for outbound internet access","Use VPC peering to route traffic through another network"],
+  answer:[1],
+  explanation:"Private Google Access allows VMs without external IPs to reach Google services and receive updates while preventing direct internet access."
+},
+{
+  id:"gh-08", tags:["data-analytics-etl","compute-engine"], type:"single", official:false, origin:"GitHub",
+  question:"You need to run a big data processing job that processes 10TB of data once per week. The job takes about 2 hours to complete. Which service is most cost-effective?",
+  options:["Compute Engine with persistent instances","Dataflow with batch processing","Dataproc with preemptible instances","BigQuery for data processing"],
+  answer:[2],
+  explanation:"Dataproc with preemptible instances is cost-effective for batch jobs that can tolerate interruptions, perfect for weekly processing jobs."
+},
+{
+  id:"gh-09", tags:["specialized-platform"], type:"single", official:false, origin:"GitHub",
+  question:"Your web application needs to store user session data that expires after 1 hour. The data needs to be accessed with very low latency. Which storage option should you use?",
+  options:["Cloud SQL","Firestore","Memorystore for Redis","Cloud Storage"],
+  answer:[2],
+  explanation:"Memorystore for Redis provides in-memory caching with TTL support, perfect for session data with expiration requirements."
+},
+{
+  id:"gh-10", tags:["cloud-operations"], type:"single", official:false, origin:"GitHub",
+  question:"You need to set up monitoring alerts when CPU utilization of your Compute Engine instances exceeds 80% for more than 5 minutes. Which service should you use?",
+  options:["Cloud Logging","Cloud Monitoring (formerly Stackdriver)","Cloud Trace","Cloud Debugger"],
+  answer:[1],
+  explanation:"Cloud Monitoring provides alerting capabilities based on metrics like CPU utilization with configurable thresholds and time windows."
+},
+{
+  id:"gh-11", tags:["bigquery-pubsub"], type:"single", official:false, origin:"GitHub",
+  question:"Your application needs to process messages asynchronously with guaranteed delivery and the ability to replay messages. Which service should you use?",
+  options:["Cloud Tasks","Cloud Pub/Sub","Cloud Scheduler","Cloud Functions"],
+  answer:[1],
+  explanation:"Cloud Pub/Sub provides guaranteed message delivery, message retention for replay, and supports asynchronous processing patterns."
+},
+{
+  id:"gh-12", tags:["gke-kubernetes"], type:"single", official:false, origin:"GitHub",
+  question:"You need to provide secure access to a private GKE cluster for your development team. What is the recommended approach?",
+  options:["Enable public endpoint and use firewall rules","Use authorized networks to limit access by IP","Set up a bastion host in the same VPC","Use Identity-Aware Proxy (IAP) with kubectl"],
+  answer:[1],
+  explanation:"Authorized networks allow you to specify which IP ranges can access the cluster's public endpoint, providing secure access control."
+},
+{
+  id:"gh-13", tags:["infrastructure-as-code"], type:"single", official:false, origin:"GitHub",
+  question:"Your company wants to implement infrastructure as code. You need to create and manage Google Cloud resources using declarative configuration files. Which tool should you use?",
+  options:["gcloud CLI","Cloud Console","Deployment Manager or Terraform","Cloud Shell"],
+  answer:[2],
+  explanation:"Deployment Manager (Google's native tool) or Terraform provide infrastructure as code capabilities with declarative configuration files."
+},
+{
+  id:"gh-14", tags:["vpc-networking"], type:"single", official:false, origin:"GitHub",
+  question:"You have a multi-tier application with web, application, and database tiers. You want to ensure that the database tier can only be accessed from the application tier. How should you configure this?",
+  options:["Use firewall rules with network tags","Place each tier in separate VPCs","Use Cloud IAM roles for access control","Configure VPC peering between tiers"],
+  answer:[0],
+  explanation:"Network tags with firewall rules allow you to control traffic between different tiers by applying rules based on source and target tags."
+},
+{
+  id:"gh-15", tags:["cloud-storage"], type:"single", official:false, origin:"GitHub",
+  question:"Your application generates 1GB of log data per day that needs to be stored for compliance reasons for 7 years. The logs are rarely accessed after 90 days. What storage strategy should you implement?",
+  options:["Cloud Storage Standard with lifecycle policy to Archive after 90 days","Cloud Storage Nearline for all data","Cloud Logging with long retention period","BigQuery for log storage and analysis"],
+  answer:[0],
+  explanation:"Standard storage for initial period, then lifecycle policy moves to Archive storage for long-term retention at minimal cost."
+},
+{
+  id:"gh-16", tags:["managed-databases"], type:"single", official:false, origin:"GitHub",
+  question:"You need to migrate a large PostgreSQL database (2TB) to Google Cloud with minimal downtime. Which approach should you use?",
+  options:["Use Cloud SQL import from SQL dump","Set up Cloud SQL replica and promote when ready","Use Database Migration Service","Export to Cloud Storage and import to Cloud SQL"],
+  answer:[2],
+  explanation:"Database Migration Service provides minimal downtime migration for large databases with continuous data replication."
+},
+{
+  id:"gh-17", tags:["app-engine","managed-databases"], type:"single", official:false, origin:"GitHub",
+  question:"Your application running on App Engine needs to access a Cloud SQL instance. How should you configure the connection?",
+  options:["Use the Cloud SQL instance's public IP address","Use the Cloud SQL Proxy","Configure VPC peering between App Engine and Cloud SQL","Use private IP with VPC connector"],
+  answer:[1],
+  explanation:"Cloud SQL Proxy provides secure connections from App Engine to Cloud SQL instances without exposing the database publicly."
+},
+{
+  id:"gh-18", tags:["gke-kubernetes"], type:"single", official:false, origin:"GitHub",
+  question:"You need to ensure that your GKE cluster nodes are automatically updated with the latest security patches. Which feature should you enable?",
+  options:["Node auto-provisioning","Node auto-upgrade","Cluster autoscaling","Workload Identity"],
+  answer:[1],
+  explanation:"Node auto-upgrade automatically updates GKE nodes with the latest patches and Kubernetes versions during maintenance windows."
+},
+{
+  id:"gh-19", tags:["load-balancing"], type:"single", official:false, origin:"GitHub",
+  question:"Your company needs to implement disaster recovery for a critical application with an RTO of 4 hours and RPO of 1 hour. Which strategy should you implement?",
+  options:["Regular backups to Cloud Storage","Multi-regional deployment with active-passive setup","Single region with automated backups","Multi-regional deployment with active-active setup"],
+  answer:[1],
+  explanation:"Active-passive multi-regional deployment can meet RTO of 4 hours with regular data replication to meet RPO of 1 hour."
+},
+{
+  id:"gh-20", tags:["bigquery-pubsub","data-analytics-etl"], type:"single", official:false, origin:"GitHub",
+  question:"You need to analyze streaming data in real-time and store the results in BigQuery. Which combination of services should you use?",
+  options:["Cloud Pub/Sub → Cloud Functions → BigQuery","Cloud Pub/Sub → Dataflow → BigQuery","Cloud Storage → Cloud Functions → BigQuery","Dataflow → Cloud Pub/Sub → BigQuery"],
+  answer:[1],
+  explanation:"Cloud Pub/Sub ingests streaming data, Dataflow processes it in real-time, and results are stored in BigQuery for analysis."
+},
+{
+  id:"gh-21", tags:["compute-hardening"], type:"single", official:false, origin:"GitHub",
+  question:"Your organization requires that all data must be encrypted at rest and in transit. Which Google Cloud feature ensures this requirement is met by default?",
+  options:["Customer-Managed Encryption Keys (CMEK)","Google-managed encryption keys","Cloud HSM","Application-level encryption"],
+  answer:[1],
+  explanation:"Google Cloud encrypts all data at rest and in transit by default using Google-managed encryption keys."
+},
+{
+  id:"gh-22", tags:["cloud-storage"], type:"single", official:false, origin:"GitHub",
+  question:"You need to provide temporary access to a Cloud Storage bucket for external partners. The access should expire after 24 hours. What should you use?",
+  options:["Signed URLs","Service account keys","Cloud IAM temporary roles","Bucket-level permissions"],
+  answer:[0],
+  explanation:"Signed URLs provide time-limited access to Cloud Storage objects without requiring authentication credentials."
+},
+{
+  id:"gh-23", tags:["compute-engine"], type:"single", official:false, origin:"GitHub",
+  question:"Your application needs to perform batch processing of large datasets stored in Cloud Storage. The processing is CPU-intensive and can tolerate interruptions. Which compute option is most cost-effective?",
+  options:["Compute Engine standard instances","Compute Engine preemptible instances","App Engine flexible environment","Cloud Functions"],
+  answer:[1],
+  explanation:"Preemptible instances offer significant cost savings (up to 80%) for fault-tolerant, batch processing workloads."
+},
+{
+  id:"gh-24", tags:["load-balancing"], type:"single", official:false, origin:"GitHub",
+  question:"You need to implement health checks for your application load balancer. The application has a /health endpoint that returns HTTP 200 when healthy. How should you configure this?",
+  options:["TCP health check on port 80","HTTP health check on /health path","HTTPS health check with SSL verification","gRPC health check"],
+  answer:[1],
+  explanation:"HTTP health checks can monitor specific endpoints like /health and verify the response code for application health."
+},
+{
+  id:"gh-25", tags:["resource-hierarchy"], type:"single", official:false, origin:"GitHub",
+  question:"Your team needs to deploy applications across multiple environments (dev, staging, prod) with different configurations. Which approach should you use?",
+  options:["Separate projects for each environment","Same project with different regions","Resource labels to distinguish environments","Different service accounts for each environment"],
+  answer:[0],
+  explanation:"Separate projects provide complete isolation between environments, preventing accidental changes and enabling different access controls."
+},
+{
+  id:"gh-26", tags:["managed-databases"], type:"single", official:false, origin:"GitHub",
+  question:"You need to configure automatic scaling for a Cloud SQL instance based on CPU utilization. Which feature should you use?",
+  options:["Cloud SQL automatic storage increase","Cloud SQL read replicas","This feature is not available for Cloud SQL","Horizontal pod autoscaling"],
+  answer:[2],
+  explanation:"Cloud SQL does not support automatic scaling of compute resources. You can add read replicas for read scaling but not automatic vertical scaling."
+},
+{
+  id:"gh-27", tags:["bigquery-pubsub"], type:"single", official:false, origin:"GitHub",
+  question:"Your application generates large amounts of time-series data that needs to be analyzed. The data has a specific retention period of 2 years. Which storage solution should you use?",
+  options:["Bigtable","BigQuery with table expiration","Cloud SQL with automated backups","Firestore with TTL"],
+  answer:[1],
+  explanation:"BigQuery is ideal for analytical workloads on large datasets, and table expiration can automatically manage data retention."
+},
+{
+  id:"gh-28", tags:["gke-kubernetes"], type:"single", official:false, origin:"GitHub",
+  question:"You need to ensure that your GKE pods can only pull images from your organization's Container Registry. How should you configure this?",
+  options:["Use Binary Authorization","Configure Pod Security Policies","Set up Private Google Access","Use Workload Identity"],
+  answer:[0],
+  explanation:"Binary Authorization ensures that only verified container images can be deployed to GKE clusters."
+},
+{
+  id:"gh-29", tags:["managed-databases"], type:"single", official:false, origin:"GitHub",
+  question:"Your application needs to store configuration data that is accessed frequently but changes rarely. The data needs to be available globally with low latency. Which solution should you use?",
+  options:["Cloud Storage with global bucket","Firestore in Native mode with global replication","Cloud SQL with read replicas in multiple regions","Memorystore for Redis with global replication"],
+  answer:[1],
+  explanation:"Firestore in Native mode provides global replication, low latency access, and is perfect for configuration data."
+},
+{
+  id:"gh-30", tags:["app-engine"], type:"single", official:false, origin:"GitHub",
+  question:"You need to implement a deployment strategy that allows you to test new versions with a small percentage of users before full rollout. Which approach should you use?",
+  options:["Blue-green deployment","Rolling update","Canary deployment","Recreate deployment"],
+  answer:[2],
+  explanation:"Canary deployment allows you to route a small percentage of traffic to the new version for testing before full rollout."
+},
+{
+  id:"gh-31", tags:["resource-hierarchy"], type:"single", official:false, origin:"GitHub",
+  question:"Your organization needs to ensure that certain VM instances can only be created in specific regions due to data residency requirements. How should you enforce this?",
+  options:["Use Organization Policy constraints","Configure IAM roles with regional restrictions","Use VPC firewall rules","Set up custom machine types"],
+  answer:[0],
+  explanation:"Organization Policy constraints can restrict resource creation to specific regions across the entire organization."
+},
+{
+  id:"gh-32", tags:["bigquery-pubsub"], type:"single", official:false, origin:"GitHub",
+  question:"You need to migrate data from an on-premises database to BigQuery. The data transfer should happen regularly and automatically. Which service should you use?",
+  options:["BigQuery Data Transfer Service","Cloud Dataflow","Cloud Composer","gsutil command-line tool"],
+  answer:[0],
+  explanation:"BigQuery Data Transfer Service provides automated, scheduled data transfers from various sources to BigQuery."
+},
+{
+  id:"gh-33", tags:["gke-kubernetes"], type:"single", official:false, origin:"GitHub",
+  question:"Your application running on GKE needs to access secrets like API keys and passwords. What is the most secure way to manage these secrets?",
+  options:["Store in ConfigMaps","Use Kubernetes Secrets","Use Google Secret Manager","Hardcode in container images"],
+  answer:[2],
+  explanation:"Google Secret Manager provides centralized, secure secret management with auditing and access controls."
+},
+{
+  id:"gh-34", tags:["vpc-networking"], type:"single", official:false, origin:"GitHub",
+  question:"You need to set up a VPN connection between your on-premises network and Google Cloud. The connection should be highly available. Which solution should you implement?",
+  options:["Cloud VPN with single tunnel","Cloud VPN Gateway with multiple tunnels","Dedicated Interconnect","Partner Interconnect"],
+  answer:[1],
+  explanation:"Cloud VPN Gateway with multiple tunnels provides high availability through redundant connections."
+},
+{
+  id:"gh-35", tags:["instance-groups"], type:"single", official:false, origin:"GitHub",
+  question:"Your web application experiences traffic spikes during specific hours. You want to automatically scale the number of instances based on incoming requests. Which metric should you use for autoscaling?",
+  options:["CPU utilization","Memory usage","HTTP request rate","Disk I/O"],
+  answer:[2],
+  explanation:"HTTP request rate directly correlates with application load and is the most appropriate metric for web application scaling."
+},
+{
+  id:"gh-36", tags:["cloud-operations"], type:"single", official:false, origin:"GitHub",
+  question:"You need to provide your development team with access to production logs without giving them access to production resources. How should you configure this?",
+  options:["Export logs to Cloud Storage and provide access to the bucket","Create custom IAM role with Logs Viewer permission only","Use log sinks to send logs to a separate project","Provide read-only access to the production project"],
+  answer:[2],
+  explanation:"Log sinks can export logs to a separate project where developers can have appropriate access without accessing production resources."
+},
+{
+  id:"gh-37", tags:["cloud-run-functions"], type:"single", official:false, origin:"GitHub",
+  question:"Your application needs to process images uploaded by users. The processing is CPU-intensive and can take several minutes. Which architecture should you implement?",
+  options:["Synchronous processing in the web application","Cloud Functions triggered by Cloud Storage events","Cloud Tasks with worker instances processing the queue","App Engine background threads"],
+  answer:[2],
+  explanation:"Cloud Tasks with worker instances allows for reliable, asynchronous processing of long-running, CPU-intensive tasks."
+},
+{
+  id:"gh-38", tags:["vpc-networking"], type:"single", official:false, origin:"GitHub",
+  question:"You need to implement network segmentation for a multi-tier application where each tier should only communicate with adjacent tiers. Which approach should you use?",
+  options:["Separate VPC for each tier","Subnets with firewall rules and network tags","VPC peering between tiers","Shared VPC with different projects"],
+  answer:[1],
+  explanation:"Subnets with firewall rules and network tags provide granular control over inter-tier communication within a single VPC."
+},
+{
+  id:"gh-39", tags:["managed-databases"], type:"single", official:false, origin:"GitHub",
+  question:"Your application requires a managed database that supports ACID transactions across multiple rows and tables. Which Google Cloud database service should you use?",
+  options:["Firestore in Datastore mode","Bigtable","Cloud SQL","Memorystore"],
+  answer:[2],
+  explanation:"Cloud SQL supports full ACID transactions across multiple rows and tables, making it suitable for relational data requirements."
+},
+{
+  id:"gh-40", tags:["cloud-run-functions","iam"], type:"single", official:false, origin:"GitHub",
+  question:"You need to ensure that your Cloud Function can only be invoked by authenticated users from your organization. How should you configure this?",
+  options:["Use IAM to control access to the function","Implement authentication in the function code","Use VPC firewall rules","Deploy the function in a private subnet"],
+  answer:[0],
+  explanation:"Cloud Functions can be secured using IAM roles and policies to control who can invoke the function."
+},
+{
+  id:"gh-41", tags:["cloud-operations"], type:"single", official:false, origin:"GitHub",
+  question:"Your organization needs to audit all API calls made to Google Cloud services. Which service provides this capability?",
+  options:["Cloud Logging","Cloud Monitoring","Cloud Audit Logs","Cloud Security Scanner"],
+  answer:[2],
+  explanation:"Cloud Audit Logs automatically records API calls and administrative activities across Google Cloud services."
+},
+{
+  id:"gh-42", tags:["data-analytics-etl"], type:"single", official:false, origin:"GitHub",
+  question:"You need to implement a data pipeline that processes streaming data, performs transformations, and stores results in multiple destinations. Which service should you use?",
+  options:["Cloud Composer","Cloud Dataflow","Cloud Functions","Cloud Scheduler"],
+  answer:[1],
+  explanation:"Cloud Dataflow is designed for stream and batch data processing with support for multiple output destinations."
+},
+{
+  id:"gh-43", tags:["service-accounts"], type:"single", official:false, origin:"GitHub",
+  question:"Your application running on Compute Engine needs to access multiple Google Cloud APIs. What is the recommended way to authenticate?",
+  options:["Store service account keys on the VM","Use the Compute Engine default service account","Create a custom service account with minimal required permissions","Use gcloud auth login on each VM"],
+  answer:[2],
+  explanation:"Custom service accounts with minimal required permissions follow the principle of least privilege for secure access."
+},
+{
+  id:"gh-44", tags:["load-balancing"], type:"single", official:false, origin:"GitHub",
+  question:"You need to implement a disaster recovery solution that can recover your application in a different region within 2 hours. Which approach should you use?",
+  options:["Regular backups to Cloud Storage","Continuous replication to standby region","Weekly snapshots of all resources","Multi-regional active-active deployment"],
+  answer:[1],
+  explanation:"Continuous replication to a standby region enables rapid recovery within the required 2-hour timeframe."
+},
+{
+  id:"gh-45", tags:["specialized-platform"], type:"single", official:false, origin:"GitHub",
+  question:"Your team needs to deploy a machine learning model for real-time predictions with automatic scaling. Which service should you use?",
+  options:["AI Platform Prediction","Cloud Functions","Compute Engine with autoscaling","Cloud Run"],
+  answer:[0],
+  explanation:"AI Platform Prediction (now part of Vertex AI) is specifically designed for serving ML models with automatic scaling."
+},
+{
+  id:"gh-46", tags:["gke-kubernetes"], type:"single", official:false, origin:"GitHub",
+  question:"You need to ensure that traffic between your application tiers is encrypted. The application runs on GKE. Which approach should you implement?",
+  options:["Use HTTPS for all inter-service communication","Implement Istio service mesh with mTLS","Configure VPC firewall rules","Use private IP addresses only"],
+  answer:[1],
+  explanation:"Istio service mesh provides automatic mutual TLS (mTLS) for encrypting traffic between services in GKE."
+},
+{
+  id:"gh-47", tags:["cloud-storage"], type:"single", official:false, origin:"GitHub",
+  question:"Your application needs to store and retrieve large binary files (videos, images) with global access and high availability. Which storage solution should you use?",
+  options:["Cloud SQL with binary data columns","Cloud Storage with multi-regional buckets","Persistent disks attached to Compute Engine","Filestore with global access"],
+  answer:[1],
+  explanation:"Cloud Storage with multi-regional buckets provides global access, high availability, and is optimized for large binary files."
+},
+{
+  id:"gh-48", tags:["apis-quotas-billing"], type:"single", official:false, origin:"GitHub",
+  question:"You need to implement cost controls to prevent unexpected charges in your Google Cloud project. Which approach should you use?",
+  options:["Set up billing alerts only","Use budget alerts with Cloud Functions for automated actions","Monitor usage with Cloud Monitoring","Set organization policy constraints"],
+  answer:[1],
+  explanation:"Budget alerts combined with Cloud Functions can provide proactive cost control through automated responses to spending thresholds."
+},
+{
+  id:"gh-49", tags:["bigquery-pubsub"], type:"single", official:false, origin:"GitHub",
+  question:"Your application needs to perform complex analytical queries on large datasets with sub-second response times. Which service should you use?",
+  options:["BigQuery","Cloud SQL","Bigtable","Firestore"],
+  answer:[0],
+  explanation:"BigQuery is designed for complex analytical queries on large datasets with fast query performance."
+},
+{
+  id:"gh-50", tags:["cloud-run-functions"], type:"single", official:false, origin:"GitHub",
+  question:"You need to migrate a monolithic application to microservices architecture on Google Cloud. The migration should be done gradually. Which approach should you use?",
+  options:["Rewrite the entire application at once","Use the Strangler Fig pattern with Cloud Endpoints","Deploy everything on App Engine flexible environment","Use Cloud Functions for all microservices"],
+  answer:[1],
+  explanation:"The Strangler Fig pattern allows gradual migration by routing requests between old and new services, with Cloud Endpoints managing the API gateway."
+},
+{
+  id:"gh-51", tags:["resource-hierarchy"], type:"single", official:false, origin:"GitHub",
+  question:"TechCorp has 500 employees across 3 departments (Engineering, Marketing, Sales). They're migrating to Google Cloud and need to ensure proper resource isolation and billing separation. Engineering needs full access to development resources, Marketing needs limited compute access, and Sales only needs BigQuery access for analytics.\n\nWhat is the most appropriate organizational structure?",
+  options:["Single project with IAM roles assigned to individual users","One project per department with organization-level IAM policies","Folders for each department containing respective projects, with inherited IAM policies","Single project with resource labels for department identification"],
+  answer:[2],
+  explanation:"Folders provide hierarchical organization with inherited IAM policies, enabling department-level access control while maintaining centralized governance."
+},
+{
+  id:"gh-52", tags:["cloud-operations","iam"], type:"single", official:false, origin:"GitHub",
+  question:"FinanceFlow processes sensitive financial data and must comply with strict audit requirements. They need to track all administrative actions across their 15 Google Cloud projects, ensure proper access reviews, and automatically disable unused service accounts after 90 days.\n\nWhat combination of services should they implement?",
+  options:["Cloud Audit Logs + Cloud Asset Inventory + Cloud Scheduler for automation","Cloud Logging + IAM Recommender + Organization Policy Service","Cloud Security Center + Access Transparency + Cloud Functions","Cloud Audit Logs + IAM Recommender + Cloud Scheduler for automation"],
+  answer:[3],
+  explanation:"Cloud Audit Logs tracks all admin actions, IAM Recommender identifies unused accounts, and Cloud Scheduler can automate the 90-day cleanup process."
+},
+{
+  id:"gh-53", tags:["cloud-identity-iam-ops"], type:"single", official:false, origin:"GitHub",
+  question:"StartupXYZ is growing rapidly from 10 to 100 employees. They currently manage user accounts manually but need to automate user provisioning/deprovisioning and integrate with their existing Active Directory for single sign-on. New employees should automatically get appropriate Cloud Console access based on their department.\n\nWhat solution should they implement?",
+  options:["Cloud Identity with GCDS (Google Cloud Directory Sync) and automated provisioning","Firebase Authentication with custom user management","Manual IAM management with Google Workspace integration","Third-party identity provider with custom API integration"],
+  answer:[0],
+  explanation:"Cloud Identity with GCDS provides AD integration, automated provisioning, and department-based access assignment through group membership."
+},
+{
+  id:"gh-54", tags:["apis-quotas-billing"], type:"single", official:false, origin:"GitHub",
+  question:"EcommerceGiant expects their Black Friday traffic to increase API calls by 1000x. They use 15 different Google Cloud APIs across their microservices. Currently, they're hitting quota limits during traffic spikes, causing service failures.\n\nWhat proactive approach should they take?",
+  options:["Contact Google Support for automatic quota increases during events","Request quota increases for all APIs based on projected usage and implement monitoring","Implement request queuing and retry logic in applications","Cache API responses to reduce quota consumption"],
+  answer:[1],
+  explanation:"Proactive quota increase requests based on projected usage prevents service failures, with monitoring to track actual consumption."
+},
+{
+  id:"gh-55", tags:["resource-hierarchy","apis-quotas-billing"], type:"single", official:false, origin:"GitHub",
+  question:"GlobalManufacturing operates in 25 countries with varying data residency laws. They need to ensure data for EU customers stays in EU regions, US data in US regions, etc. They also need consolidated billing across all regions but separate cost tracking per country.\n\nHow should they structure their billing and projects?",
+  options:["Single billing account with projects per country, using labels for cost allocation","Multiple billing accounts per region with consolidated reporting","Single billing account with folders per region containing country-specific projects","Separate billing accounts per country with manual cost aggregation"],
+  answer:[2],
+  explanation:"Single billing account enables consolidated billing, while folders per region with country projects ensure data residency compliance and granular cost tracking."
+},
+{
+  id:"gh-56", tags:["cloud-operations","iam"], type:"single", official:false, origin:"GitHub",
+  question:"HealthTech processes PHI (Protected Health Information) and needs to meet HIPAA compliance. They require detailed audit trails of who accessed what data when, automatic alerts for unusual access patterns, and quarterly access reviews for all personnel.\n\nWhat monitoring and compliance setup should they implement?",
+  options:["Cloud Audit Logs + Security Command Center + IAM Recommender with scheduled reports","Cloud Logging + Cloud Monitoring + manual quarterly reviews","Access Transparency + Cloud DLP + custom alerting solution","VPC Flow Logs + Cloud Security Scanner + automated compliance reports"],
+  answer:[0],
+  explanation:"Cloud Audit Logs provides detailed access trails, Security Command Center detects unusual patterns, and IAM Recommender supports quarterly access reviews."
+},
+{
+  id:"gh-57", tags:["resource-hierarchy"], type:"single", official:false, origin:"GitHub",
+  question:"DevCorp has development, staging, and production environments. Developers need full access to dev, limited access to staging, and read-only access to production logs. They want to prevent accidental resource creation in production and ensure staging mirrors production configuration.\n\nWhat is the best access control strategy?",
+  options:["Separate projects for each environment with custom IAM roles and Organization Policies","Single project with resource labels and conditional IAM bindings","Environment-specific service accounts with role inheritance","VPC-based isolation with firewall rules for access control"],
+  answer:[0],
+  explanation:"Separate projects provide complete isolation, custom IAM roles enable granular permissions, and Organization Policies prevent accidental production changes."
+},
+{
+  id:"gh-58", tags:["cloud-storage"], type:"single", official:false, origin:"GitHub",
+  question:"MultiRegionCorp operates globally and needs cost optimization. They notice their Cloud Storage costs are high because data is stored in Standard class but accessed infrequently after 30 days, and rarely after 1 year. They need automatic cost optimization without manual intervention.\n\nWhat storage lifecycle strategy should they implement?",
+  options:["Manual monthly reviews and storage class changes","Lifecycle policies: Standard → Nearline (30 days) → Coldline (365 days) → Archive (7 years)","Object Lifecycle Management with custom Cloud Functions","Regular data analysis and automated gsutil commands"],
+  answer:[1],
+  explanation:"Lifecycle policies automatically transition data between storage classes based on access patterns, optimizing costs without manual intervention."
+},
+{
+  id:"gh-59", tags:["apis-quotas-billing","resource-hierarchy"], type:"single", official:false, origin:"GitHub",
+  question:"CloudNative startup has 5 microservices that need different APIs enabled. Service A needs Compute Engine API, Service B needs BigQuery API, Service C needs both plus Cloud Storage API. They want to follow the principle of least privilege and minimize API attack surface.\n\nHow should they manage API enablement?",
+  options:["Enable all APIs at organization level for consistency","Create separate projects for each service with only required APIs enabled","Single project with all APIs enabled but restricted by service accounts","Use API keys to control which services can access which APIs"],
+  answer:[1],
+  explanation:"Separate projects with only required APIs enabled follows least privilege principle and minimizes attack surface per service."
+},
+{
+  id:"gh-60", tags:["apis-quotas-billing"], type:"single", official:false, origin:"GitHub",
+  question:"DataAnalytics company processes customer data and needs to export billing data to BigQuery for cost analysis, set up alerts when monthly spend exceeds $10,000, and automatically pause non-critical workloads when budget reaches 90% of limit.\n\nWhat billing configuration should they implement?",
+  options:["Billing export to BigQuery + Budget alerts + Cloud Functions for workload management","Billing API integration + Cloud Monitoring alerts + Manual intervention procedures","Cost optimization recommendations + Committed use discounts + Resource quotas","Billing dashboard monitoring + Email notifications + Scheduled instance shutdowns"],
+  answer:[0],
+  explanation:"Billing export enables analysis, budget alerts provide notifications, and Cloud Functions can automate workload management based on spend thresholds."
+},
+
 ];
 
 if (typeof module !== "undefined") { module.exports = QUESTION_BANK; }
