@@ -17,6 +17,7 @@
     <button class="tab-btn active" data-view="home">Practice</button>
     <button class="tab-btn" data-view="stats">Stats</button>
     <button class="tab-btn" data-view="bank">Question Bank</button>
+    <button class="tab-btn" data-view="chapters">Reading</button>
   </nav>
   <span id="syncIndicator" class="sync-indicator hidden"></span>
   <button id="themeToggle" class="icon-btn" title="Toggle dark mode">🌙</button>
@@ -200,8 +201,25 @@
     </div>
   </section>
 
+  <!-- ================= READING / CHAPTERS ================= -->
+  <section id="view-chapters" class="view hidden">
+    <div class="chapters-layout">
+      <nav class="chapters-sidebar">
+        <div id="chapterList" class="chapter-list"></div>
+      </nav>
+      <div id="chapterContentPane" class="chapters-content-pane">
+        <div class="card">
+          <div id="chapterContent" class="chapter-content"></div>
+          <div id="chapterNav" class="chapter-nav"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
 </main>
 
+<script src="vendor/marked.min.js"></script>
+<script src="chapters.js"></script>
 <script src="questions.js"></script>
 <script src="app.js"></script>
 </body>

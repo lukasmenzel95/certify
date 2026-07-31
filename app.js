@@ -119,7 +119,8 @@ function enterApp(name, pin, serverState){
   document.getElementById("view-login").classList.add("hidden");
   document.body.classList.add("authed");
   document.getElementById("loggedInAs").textContent = name;
-  showView("home");
+  const pendingSlug = typeof hashChapterSlug === "function" ? hashChapterSlug() : null;
+  showView(pendingSlug ? "chapters" : "home");
 }
 
 document.getElementById("loginForm").addEventListener("submit", async (e)=>{
@@ -282,7 +283,7 @@ function perSourceStats(){
 }
 
 // ---------------- view switching ----------------
-const views = ["home","quiz","results","stats","bank"];
+const views = ["home","quiz","results","stats","bank","chapters"];
 function showView(name){
   views.forEach(v=>{
     document.getElementById("view-"+v).classList.toggle("hidden", v!==name);
@@ -293,6 +294,7 @@ function showView(name){
   if(name==="stats") renderStats();
   if(name==="bank") renderBank();
   if(name==="home") renderHome();
+  if(name==="chapters") renderChapters();
 }
 document.querySelectorAll(".tab-btn").forEach(b=>{
   b.addEventListener("click", ()=>showView(b.dataset.view));
