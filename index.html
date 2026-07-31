@@ -78,6 +78,11 @@
         <div id="topicFilters" class="topic-filter-grid"></div>
       </div>
 
+      <div class="setup-row">
+        <label>Question source <button id="sourceAllBtn" class="link-btn">select all</button> / <button id="sourceNoneBtn" class="link-btn">clear</button></label>
+        <div id="sourceFilters" class="topic-filter-grid"></div>
+      </div>
+
       <button id="startBtn" class="primary-btn">Start Quiz →</button>
     </div>
   </section>
@@ -158,6 +163,11 @@
     <div class="card">
       <h3>Accuracy by topic <span class="hint">(lowest first — these need review)</span></h3>
       <div id="topicStatsList" class="topic-stats-list"></div>
+    </div>
+
+    <div class="card">
+      <h3>Accuracy by source <span class="hint">(lowest first)</span></h3>
+      <div id="sourceStatsList" class="topic-stats-list"></div>
     </div>
 
     <div class="card">

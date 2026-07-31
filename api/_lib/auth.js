@@ -22,6 +22,15 @@ export function getRedis() {
   return _redis;
 }
 
+// Caps chosen to stay comfortably inside Upstash's free-tier command/storage limits and
+// Vercel's Hobby plan indefinitely, regardless of how long this app stays in use. Bump these
+// if you outgrow them (check your actual current plan limits in the Upstash/Vercel dashboards
+// first — these were picked conservatively, not derived from a live quota check).
+export const MAX_USERS = 50; // total distinct accounts this deployment will ever create
+export const MAX_ATTEMPTS_PER_USER = 5000; // oldest attempts are trimmed once exceeded
+export const MAX_RUNS_PER_USER = 1000; // oldest runs are trimmed once exceeded
+export const MAX_PAYLOAD_BYTES = 5000; // a real attempt/run payload is well under 500 bytes
+
 export function normalizeName(name) {
   return String(name || '').trim().toLowerCase().slice(0, 60);
 }

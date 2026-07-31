@@ -1,6 +1,7 @@
 import {
   getRedis, normalizeName, isValidPin, hashPin,
   isRateLimited, recordAuthFailure, clearAuthFailures, parseJsonBody,
+  MAX_ATTEMPTS_PER_USER, MAX_RUNS_PER_USER, MAX_PAYLOAD_BYTES,
 } from './_lib/auth.js';
 
 const EVENT_TYPES = new Set(['attempt', 'run', 'reset']);
@@ -24,6 +25,9 @@ export default async function handler(req, res) {
   }
   if (event.type !== 'reset' && (typeof event.payload !== 'object' || event.payload === null)) {
     return res.status(400).json({ error: 'Invalid event payload.' });
+  }
+  if (event.type !== 'reset' && Buffer.byteLength(JSON.stringify(event.payload)) > MAX_PAYLOAD_BYTES) {
+    return res.status(413).json({ error: 'Event payload too large.' });
   }
 
   let redis;
@@ -60,6 +64,10 @@ export default async function handler(req, res) {
   }
 
   const listKey = event.type === 'attempt' ? `attempts:${normalized}` : `runs:${normalized}`;
+  const maxLen = event.type === 'attempt' ? MAX_ATTEMPTS_PER_USER : MAX_RUNS_PER_USER;
   await redis.rpush(listKey, JSON.stringify(event.payload));
+  // Keep only the most recent maxLen entries so per-user storage stays bounded no matter
+  // how long the app is used — oldest history quietly ages out rather than growing forever.
+  await redis.ltrim(listKey, -maxLen, -1);
   return res.status(200).json({ ok: true });
 }

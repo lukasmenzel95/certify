@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "check": "node scripts/validate-questions.js"
+  },
   "dependencies": {
     "@upstash/redis": "^1.34.3"
   }

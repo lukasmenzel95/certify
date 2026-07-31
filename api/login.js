@@ -1,6 +1,6 @@
 import {
   getRedis, normalizeName, isValidPin, hashPin,
-  isRateLimited, recordAuthFailure, clearAuthFailures, parseJsonBody,
+  isRateLimited, recordAuthFailure, clearAuthFailures, parseJsonBody, MAX_USERS,
 } from './_lib/auth.js';
 
 function parseList(list) {
@@ -36,6 +36,14 @@ export default async function handler(req, res) {
   const pinHash = hashPin(pin, normalized);
 
   if (!existingRaw) {
+    // Bounds total account count so a leaked URL can't be used to spin up unlimited free-tier
+    // storage/keys. INCR-then-check-then-DECR has a tiny race window under concurrent signups,
+    // which is an acceptable tradeoff for a low-traffic personal app.
+    const userCount = await redis.incr('meta:usercount');
+    if (userCount > MAX_USERS) {
+      await redis.decr('meta:usercount');
+      return res.status(403).json({ error: 'This app has reached its user limit. Ask the admin to raise it.' });
+    }
     await redis.set(userKey, JSON.stringify({ pinHash, createdAt: Date.now() }));
     return res.status(200).json({ name: normalized, attempts: [], runs: [] });
   }

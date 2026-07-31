@@ -31,6 +31,22 @@ const TOPIC_NAMES = {
 const QMAP = {}; // id -> question object, built at init
 QUESTION_BANK.forEach(q => QMAP[q.id] = q);
 
+// A question's "source": real Google sample questions (official:true), third-party practice
+// sites (origin set), or ours — questions with neither flag are AI-generated/custom.
+const SOURCE_NAMES = {
+  "official": "Official Google Sample",
+  "ai-generated": "AI-Generated (Custom)",
+  "ExamTopics": "ExamTopics",
+  "certificationexams.pro": "certificationexams.pro"
+};
+const SOURCE_ORDER = ["official", "ai-generated", "ExamTopics", "certificationexams.pro"];
+function sourceOf(q){ return q.official ? "official" : (q.origin || "ai-generated"); }
+function sourceLabel(s){ return SOURCE_NAMES[s] || s; }
+const ALL_SOURCES = [...new Set(QUESTION_BANK.map(sourceOf))].sort((a,b)=>{
+  const ia = SOURCE_ORDER.indexOf(a), ib = SOURCE_ORDER.indexOf(b);
+  return (ia===-1?999:ia) - (ib===-1?999:ib);
+});
+
 // Some browsers/security settings restrict localStorage for file:// pages.
 // storageAvailable() probes this once; if blocked, credentials can't be remembered
 // across visits (user has to log in every time) and we surface a warning banner.
@@ -251,6 +267,19 @@ function perTopicStats(){
   });
   return m;
 }
+function perSourceStats(){
+  const m = {};
+  state.attempts.forEach(a=>{
+    const q = QMAP[a.qid];
+    if(!q) return; // question removed from the bank since this attempt was recorded
+    const s = sourceOf(q);
+    if(!m[s]) m[s] = { seen:0, correct:0, skipped:0 };
+    if(a.skipped){ m[s].skipped++; return; }
+    m[s].seen++;
+    if(a.correct) m[s].correct++;
+  });
+  return m;
+}
 
 // ---------------- view switching ----------------
 const views = ["home","quiz","results","stats","bank"];
@@ -288,6 +317,7 @@ themeBtn.addEventListener("click", ()=>{
 
 // ---------------- HOME / SETUP ----------------
 let selectedTopics = new Set(Object.keys(TOPIC_NAMES));
+let selectedSources = new Set(ALL_SOURCES);
 let selectedMode = "random";
 
 const MODE_HINTS = {
@@ -320,6 +350,24 @@ function renderHome(){
     });
   });
 
+  const srcCounts = {};
+  QUESTION_BANK.forEach(q => { const s = sourceOf(q); srcCounts[s] = (srcCounts[s]||0)+1; });
+  const srcGrid = document.getElementById("sourceFilters");
+  srcGrid.innerHTML = "";
+  ALL_SOURCES.forEach(s=>{
+    const label = document.createElement("label");
+    label.className = "topic-chip";
+    label.innerHTML = `<input type="checkbox" data-source="${s}" ${selectedSources.has(s)?"checked":""}>
+      <span>${sourceLabel(s)}</span><span class="cnt">${srcCounts[s]||0}</span>`;
+    srcGrid.appendChild(label);
+  });
+  srcGrid.querySelectorAll("input[type=checkbox]").forEach(cb=>{
+    cb.addEventListener("change", ()=>{
+      const s = cb.dataset.source;
+      if(cb.checked) selectedSources.add(s); else selectedSources.delete(s);
+    });
+  });
+
   document.getElementById("numQuestions").max = QUESTION_BANK.length;
 }
 
@@ -329,6 +377,14 @@ document.getElementById("topicAllBtn").addEventListener("click", ()=>{
 });
 document.getElementById("topicNoneBtn").addEventListener("click", ()=>{
   selectedTopics = new Set();
+  renderHome();
+});
+document.getElementById("sourceAllBtn").addEventListener("click", ()=>{
+  selectedSources = new Set(ALL_SOURCES);
+  renderHome();
+});
+document.getElementById("sourceNoneBtn").addEventListener("click", ()=>{
+  selectedSources = new Set();
   renderHome();
 });
 
@@ -343,9 +399,9 @@ document.querySelectorAll(".mode-btn").forEach(btn=>{
 
 document.getElementById("startBtn").addEventListener("click", ()=>{
   const n = Math.max(1, parseInt(document.getElementById("numQuestions").value, 10) || 15);
-  const questions = buildRun(n, selectedMode, selectedTopics);
+  const questions = buildRun(n, selectedMode, selectedTopics, selectedSources);
   if(questions.length===0){
-    alert("No questions match your current filters. Try selecting more topics.");
+    alert("No questions match your current filters. Try selecting more topics or sources.");
     return;
   }
   startRun(questions);
@@ -360,8 +416,8 @@ function shuffle(arr){
   return a;
 }
 
-function buildRun(n, mode, topics){
-  let pool = QUESTION_BANK.filter(q => q.tags.some(t=>topics.has(t)));
+function buildRun(n, mode, topics, sources){
+  let pool = QUESTION_BANK.filter(q => q.tags.some(t=>topics.has(t)) && sources.has(sourceOf(q)));
   const qStats = perQuestionStats();
   const tStats = perTopicStats();
 
@@ -666,6 +722,31 @@ function renderStats(){
       const n = Math.min(10, qs.length);
       startRun(shuffle(qs).slice(0,n));
     });
+  });
+
+  // accuracy by source (no topic breakdown needed — just overall accuracy per source)
+  const srcStats = perSourceStats();
+  const srcList = document.getElementById("sourceStatsList");
+  srcList.innerHTML = "";
+  ALL_SOURCES.map(s=>{
+    const st = srcStats[s] || {seen:0, correct:0};
+    const acc = st.seen ? st.correct/st.seen : null;
+    return {s, st, acc};
+  }).sort((a,b)=>{
+    if(a.acc===null && b.acc===null) return 0;
+    if(a.acc===null) return 1;
+    if(b.acc===null) return -1;
+    return a.acc - b.acc;
+  }).forEach(r=>{
+    const row = document.createElement("div");
+    row.className = "ts-row";
+    const pct = r.acc===null ? null : Math.round(r.acc*100);
+    const color = pct===null ? "var(--text-muted)" : pct<60?"var(--red)":pct<85?"var(--yellow)":"var(--green)";
+    row.innerHTML = `<span class="ts-name">${sourceLabel(r.s)}</span>
+      <div class="ts-bar-track"><div class="ts-bar-fill" style="width:${pct||0}%; background:${color}"></div></div>
+      <span class="ts-pct" style="color:${color}">${pct===null?"—":pct+"%"}</span>
+      <span class="ts-n">${r.st.correct}/${r.st.seen} tries</span>`;
+    srcList.appendChild(row);
   });
 
   // missed questions list
