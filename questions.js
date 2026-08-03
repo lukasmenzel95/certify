@@ -3264,6 +3264,372 @@ const QUESTION_BANK = [
   explanation:"Cloud Storage is optimized for durable, highly available object storage that scales transparently for large user-uploaded media files, with cost-effective storage classes and lifecycle policies, plus integration with CDNs and signed URLs for secure delivery; Cloud SQL provides a managed relational database with strong consistency and transactional guarantees for ACID order transactions, supporting familiar engines, high availability, automated backups, and read replicas; and BigQuery delivers a serverless columnar data warehouse with SQL and separated storage/compute for interactive analytics over many terabytes of clickstream logs, with predictable cost controls and strong integration with streaming ingestion and BI tools. Using Firestore, Bigtable, and Dataproc is inappropriate since a document database isn't ideal for large binary media files, a wide-column NoSQL store doesn't provide full relational transactions, and a managed Hadoop/Spark service requires cluster management and is less cost-efficient for interactive SQL analytics. Using Cloud SQL for every category is unsuitable since storing large media as relational rows is inefficient and expensive, and a relational OLTP engine doesn't scale or perform well for multi-terabyte analytical scans. Using Cloud Storage for transactional data, Bigtable for analytics, and Firestore for unstructured content is incorrect because object storage doesn't support relational transactions, a wide-column NoSQL store isn't built for ad hoc SQL analytics, and a document database isn't the right place for serving large media files."
 },
 
+// ============ CUSTOM: HARD / EXAM-DIFFICULTY QUESTIONS (30) ============
+// Written in the style of the official Google sample questions: multi-constraint
+// scenarios, and distractors that are real, plausible GCP mechanisms disqualified
+// by one specific stated constraint or a precise factual detail — not softball
+// obviously-wrong options.
+{
+  id:"hq-iam-01", tags:["iam"], type:"single", official:false,
+  question:"You need to grant a contractor access to run diagnostics on a production Compute Engine project for exactly the next 30 days. After that, access must be gone automatically — nobody is available to remember to revoke it manually. You want the least amount of ongoing maintenance. What should you do?",
+  options:[
+    "Grant roles/editor to the contractor's account and set a calendar reminder to revoke it in 30 days.",
+    "Create a group, add the contractor, and grant roles/viewer to the group with a note to remove the membership in 30 days.",
+    "Grant the specific predefined role directly to the contractor's account with an IAM Condition that expires the binding after 30 days.",
+    "Create a custom role scoped to only the needed permissions, grant it to the contractor's account, then delete the custom role after 30 days."
+  ],
+  answer:[2],
+  explanation:"IAM Conditions support a time-based expression that automatically expires a role binding on a set date — no human has to remember to act, and a predefined role is simpler to maintain than authoring a custom one. Options A and B both rely on someone manually revoking access or membership later, which is exactly the failure mode the scenario rules out. Option D still requires a manual deletion step after 30 days, and builds a whole custom role for what's a temporary need — more maintenance, not less."
+},
+{
+  id:"hq-iam-02", tags:["iam","bigquery-pubsub"], type:"single", official:false,
+  question:"Your platform team hosts a shared 'analytics' project where 50 analysts run BigQuery queries against datasets owned by five different teams. Each dataset owner wants to independently control which analysts can read their dataset, analysts should be able to run and pay for their own queries in the shared project, and you want the least ongoing overhead for your platform team. What should you do?",
+  options:[
+    "Grant roles/bigquery.dataViewer on the analytics project to all analysts, and let dataset owners manage roles/bigquery.jobUser per dataset.",
+    "Grant roles/bigquery.jobUser at the analytics project level to all analysts, and let each dataset owner grant roles/bigquery.dataViewer directly on their own dataset to the analysts who need it.",
+    "Grant roles/bigquery.admin at the analytics project level to all analysts, and rely on dataset-level ACLs exported nightly to restrict access.",
+    "Grant roles/bigquery.dataViewer and roles/bigquery.jobUser at the organization level, and use VPC Service Controls perimeters per team to restrict dataset access."
+  ],
+  answer:[1],
+  explanation:"roles/bigquery.jobUser only lets an analyst run and pay for jobs — it grants no data access on its own — so applying it at the shared project level is safe and matches 'run and pay for their own queries.' roles/bigquery.dataViewer is the data-access role, and granting it per dataset lets each owning team self-serve their own access decisions with zero platform-team involvement. Option A reverses this: dataViewer at the project level immediately exposes every dataset in the project to every analyst, which is exactly what dataset owners don't want. Option C is grossly overprivileged (admin), and relying on a nightly ACL export means access is briefly wrong all day. Option D grants dataViewer at the organization level — leaking every dataset in every project org-wide — and VPC Service Controls is a data-exfiltration perimeter control, not a per-team, per-dataset access mechanism."
+},
+{
+  id:"hq-sa-01", tags:["service-accounts","cloud-storage"], type:"single", official:false,
+  question:"A batch job on a Compute Engine VM reads from and writes to a single Cloud Storage bucket. Your security team forbids downloading or storing service account key files anywhere, and wants the VM's access scoped to only that one bucket. You want the Google-recommended approach with the least operational overhead. What should you do?",
+  options:[
+    "Create a service account key, store it encrypted in Secret Manager, and have the VM's startup script fetch and use it to authenticate.",
+    "Attach a dedicated service account to the VM with IAM permissions scoped to only that bucket, and use the VM's attached identity for authentication — no key file.",
+    "Use the Compute Engine default service account with the cloud-platform access scope, and rely on an organization policy to prevent it from accessing other buckets.",
+    "Create a service account key and inject it as an environment variable via the VM's custom metadata so it never touches disk."
+  ],
+  answer:[1],
+  explanation:"Attaching a dedicated service account to the VM lets it authenticate via its metadata-server identity with no key file ever created, and scoping the IAM binding to just that bucket (not project-wide) satisfies both constraints directly. Option A still creates and exports a key file — encrypting it at rest in Secret Manager doesn't change that it's a downloaded, standing credential, which the policy forbids. Option D does the same thing through metadata instead of Secret Manager — still a key file, just stored differently. Option C avoids a key file but uses a broad OAuth access scope plus an org policy as a backstop; access scopes are a ceiling on the VM's possible OAuth scopes, not a substitute for a bucket-scoped IAM grant, so this doesn't actually satisfy 'scoped to only that bucket.'"
+},
+{
+  id:"hq-rh-01", tags:["resource-hierarchy"], type:"single", official:false,
+  question:"Your organization enforces a custom org policy at the organization node that blocks publicly shared BigQuery datasets everywhere. One approved project, 'public-data-portal', in the Engineering folder must be allowed to publish public datasets. You want to allow this exception with the least policy configuration, without weakening protection for any other project. What should you do?",
+  options:[
+    "Remove the organization policy from the organization node, and apply it individually to every folder and project except 'public-data-portal'.",
+    "Keep the organization policy enforced at the organization node, and create an override on the 'public-data-portal' project that sets the constraint to not enforced.",
+    "Move 'public-data-portal' out of the organization into its own standalone Google Cloud account so the org policy no longer applies to it.",
+    "Set the organization policy to enforced at the Engineering folder only, and leave the Finance folder and the organization node without the constraint."
+  ],
+  answer:[1],
+  explanation:"Organization policies inherit down the hierarchy and support per-resource overrides — keeping it enforced at the root protects everything by default, and a single override at the one exempted project is the minimum possible configuration. Option A inverts the model: reapplying the policy to every folder and project individually is far more configuration, and any newly created project wouldn't inherit protection by default. Option C isn't a real self-service action and doesn't fit 'least configuration' either. Option D leaves the Finance folder and the organization root completely unprotected — the opposite of the goal, and a real security gap."
+},
+{
+  id:"hq-aqb-01", tags:["apis-quotas-billing"], type:"single", official:false,
+  question:"Finance shares one Cloud Billing account across five teams. They want spending in the 'sandbox-experiments' project to automatically stop — with no human intervention — the moment it hits $10,000 in a calendar month, even if that means disabling billing for the project. What should you do?",
+  options:[
+    "Create a budget of $10,000 for the project with alert thresholds at 50%, 90%, and 100%, and ask the team to stop work manually when they receive the 100% alert.",
+    "Create a budget of $10,000 with a Pub/Sub notification enabled, and deploy a Cloud Function subscribed to that topic that disables billing on the project when the budget is exceeded.",
+    "Set a quota override of $10,000 directly on the Cloud Billing account so Google Cloud rejects any further billable operations once reached.",
+    "Configure Cloud Monitoring to alert the finance team by email when project spend crosses $10,000, and have finance manually disable the project's billing."
+  ],
+  answer:[1],
+  explanation:"A Cloud Billing budget only sends notifications on its own — it never automatically caps spend. The documented pattern for a true automatic hard stop is a budget's Pub/Sub notification triggering a Cloud Function that calls the Billing API to disable billing on the project — genuinely no human in the loop. Options A and D both still require a person to see an alert and act, which the scenario explicitly rules out. Option C invents a mechanism that doesn't exist — quotas cap resource usage (API calls, instance counts, and similar), not a dollar amount directly on a billing account."
+},
+{
+  id:"hq-ce-01", tags:["compute-engine"], type:"single", official:false,
+  question:"A single-threaded, latency-sensitive licensing service runs on one n2-standard-4 VM. It must never be interrupted, and management has approved a 3-year commitment to minimize cost for this specific, unchanging machine configuration. What should you do?",
+  options:[
+    "Purchase a 3-year Committed Use Discount for the exact machine type and resource amounts.",
+    "Switch the VM to a Spot VM and accept the discounted price with possible preemption.",
+    "Enable sustained use discounts and leave the VM running continuously for the full 3 years.",
+    "Purchase a 1-year Committed Use Discount and renew it three times."
+  ],
+  answer:[0],
+  explanation:"A 3-year Committed Use Discount gives the deepest available discount for a fixed, known, long-term resource commitment — exactly matching an approved 3-year commitment for an unchanging config. Option B is disqualified outright: Spot VMs can be reclaimed at any time, which directly violates 'must never be interrupted.' Option C's sustained use discounts are automatic but smaller than committed use discounts, so they don't get you the lowest possible cost when a 3-year CUD is already approved. Option D is the closest trap: three consecutive 1-year commitments earn a lower discount rate than a single 3-year commitment, since GCP's CUD discount tiers reward the longer up-front term."
+},
+{
+  id:"hq-ig-01", tags:["instance-groups","load-balancing"], type:"single", official:false,
+  question:"Your managed instance group sits behind an HTTP(S) load balancer's backend service. Requests can take up to 8 minutes to finish. When an instance is being removed from the group — due to autoscaling scale-down, a rolling update, or a manual resize — you want the load balancer to keep sending it existing in-flight requests to completion for up to 8 minutes, while new requests go to healthy instances, before Google Cloud terminates the old instance. What should you configure?",
+  options:[
+    "Set the backend service's connection draining timeout to 480 seconds.",
+    "Set the managed instance group's autoscaler cool-down period to 480 seconds.",
+    "Set the backend service's health check timeout to 480 seconds.",
+    "Set the rolling update policy's minReadySeconds to 480 seconds."
+  ],
+  answer:[0],
+  explanation:"Connection draining timeout is exactly this feature: when an instance is removed from a backend service, the load balancer stops sending it new requests but keeps existing connections alive up to the draining timeout before the instance is terminated. The autoscaler cool-down period (B) only governs how long the autoscaler waits before evaluating metrics after a new instance boots — it has nothing to do with graceful removal. The health check timeout (C) controls how long to wait for a probe response, not connection draining, despite also being a timeout on the backend service. minReadySeconds (D) affects how long a new instance must report healthy before being considered ready during a rollout — that's the front end of the instance lifecycle, not the graceful teardown of an old one."
+},
+{
+  id:"hq-ig-02", tags:["instance-groups","block-storage"], type:"single", official:false,
+  question:"A licensing-management application runs on a managed instance group. Each instance's license binds to that exact instance's hostname and its attached persistent disk's data, so when auto-healing recreates an unhealthy instance, the replacement must keep the same instance name and reattach the same persistent disk — not get a fresh disk and a new name. You still want autoscaling and auto-healing to manage the group. What should you configure?",
+  options:[
+    "Configure the managed instance group as a stateful MIG, marking the instance name and the persistent disk as stateful configuration.",
+    "Configure the instance template to use a regional persistent disk so any replacement instance can reattach it automatically.",
+    "Disable auto-healing, and manually recreate failed instances yourself with the same name and disk.",
+    "Use an unmanaged instance group instead, since only unmanaged groups preserve per-instance configuration."
+  ],
+  answer:[0],
+  explanation:"Stateful MIGs are the real GCE feature for exactly this: marking an instance's name and specific disks as stateful configuration makes the group preserve and reattach them across recreation, while autoscaling and auto-healing keep managing the group normally. Regional persistent disks (B) solve cross-zone replication and failover of a disk — a different problem — and don't by themselves guarantee name/disk reattachment identity on recreation. Disabling auto-healing (C) throws away exactly the capability the scenario says to keep. Unmanaged instance groups (D) have no auto-healing or autoscaling at all — they're just a load-balancing target list — so this directly contradicts the requirement despite sounding like it preserves per-instance individuality."
+},
+{
+  id:"hq-gke-01", tags:["gke-kubernetes"], type:"single", official:false,
+  question:"Your security team requires a DaemonSet that runs a privileged container on every node to collect low-level host telemetry. You're deciding between GKE Autopilot and GKE Standard for a new cluster, and otherwise Autopilot's reduced operational overhead and per-Pod billing would be ideal. What should you do?",
+  options:[
+    "Use GKE Autopilot, and grant the DaemonSet a Kubernetes ClusterRole with cluster-admin permissions instead of privileged mode.",
+    "Use GKE Standard, since Autopilot restricts privileged containers and doesn't allow the node-level access this DaemonSet needs.",
+    "Use GKE Autopilot, and request a project-level exception from Google Cloud Support to allow privileged Pods.",
+    "Use GKE Autopilot with a dedicated node pool configured to allow privileged workloads for just that DaemonSet."
+  ],
+  answer:[1],
+  explanation:"Autopilot enforces a hardened Pod security standard and does not permit privileged containers — when a workload genuinely needs privileged, host-level access, GKE Standard is the correct choice even at the cost of more operational overhead. Option A confuses two different security layers: Kubernetes RBAC (API-level permissions) doesn't grant privileged container execution (a container-runtime-level capability) — cluster-admin can't substitute for it. Option C invents a support-ticket bypass that doesn't exist for Autopilot's privileged-Pod restriction. Option D describes a Standard-style customization that isn't available in Autopilot at all — Autopilot removes custom node pool configuration entirely, since node management is fully abstracted away."
+},
+{
+  id:"hq-gke-02", tags:["gke-kubernetes","vpc-networking"], type:"single", official:false,
+  question:"A gRPC backend runs in a GKE cluster and must be reachable from workloads in a different VPC connected via VPC Peering, but must never be reachable from the public internet. You want a Google Cloud load-balancing feature built for internal, cross-VPC service exposure, with the least additional infrastructure to manage. What should you configure?",
+  options:[
+    "An internal passthrough Network Load Balancer in front of the Service, relying on VPC Peering to propagate reachability to the peered VPC.",
+    "An external Application Load Balancer restricted to internal IP ranges using firewall rules.",
+    "A GKE Ingress resource with a public Application Load Balancer, protected by Identity-Aware Proxy.",
+    "A Kubernetes Service of type ClusterIP, and a Cloud NAT gateway to route traffic from the peered VPC."
+  ],
+  answer:[0],
+  explanation:"Regional internal load balancers are reachable across VPC Peering (with route exchange enabled), giving native cross-VPC reachability without any public exposure and minimal added infrastructure — just the internal LB itself backed by the Service. Option B's flaw is subtle but real: an external load balancer's frontend IP is still globally routable regardless of firewall rules restricting which sources reach the backends — firewalls don't make a public frontend private. Option C is a public load balancer by definition; IAP adds an identity check in front of it, but the frontend is still internet-facing, which the scenario rules out. Option D doesn't work at all: ClusterIP is only reachable within the same cluster's Pod network, and Cloud NAT is for outbound-only egress translation, not inbound cross-VPC access."
+},
+{
+  id:"hq-ae-01", tags:["app-engine"], type:"single", official:false,
+  question:"An App Engine Standard service has two versions: 'stable' and 'canary'. You want to send 5% of new user sessions to 'canary' for testing, but once a user is routed to a version, all of their subsequent requests during that session must keep going to the same version. You want Google-recommended settings and minimal extra infrastructure. What should you do?",
+  options:[
+    "Split traffic between versions using the IP address traffic-splitting method, with canary set to 5%.",
+    "Split traffic between versions using the cookie traffic-splitting method, with canary set to 5%.",
+    "Deploy 'canary' as a separate service, and use a Cloud Load Balancing URL map to route 5% of requests to it.",
+    "Split traffic using the random traffic-splitting method with canary set to 5%, and store the chosen version in Firestore keyed by user ID."
+  ],
+  answer:[1],
+  explanation:"App Engine's cookie-based traffic splitting sets a cookie on first contact so all of a user's subsequent requests consistently return to the same version — genuine session affinity, built in, with no extra infrastructure. IP-based splitting (A) hashes on client IP, which is less reliable for consistent affinity behind shared or rotating IPs like corporate NAT or mobile carriers. Option C technically works but adds a whole separate load-balancing layer on top of a feature App Engine already provides natively — far more infrastructure than needed. Random splitting (D) explicitly re-evaluates per request with no affinity by design; bolting on custom Firestore-based session tracking to fake affinity is exactly the manual workaround the built-in cookie mode exists to avoid."
+},
+{
+  id:"hq-crf-01", tags:["cloud-run-functions","vpc-networking","advanced-networking"], type:"single", official:false,
+  question:"A Cloud Run service needs to query an on-premises PostgreSQL database reachable only through an existing Cloud VPN tunnel attached to your VPC. Cloud Run services aren't attached to a VPC by default. You want Google's recommended approach with the least additional infrastructure to manage. What should you do?",
+  options:[
+    "Deploy a Serverless VPC Access connector in the same VPC and region as the VPN tunnel, and route the Cloud Run service's egress through it.",
+    "Migrate the on-premises database into Cloud SQL, and use the Cloud SQL Auth Proxy sidecar in the Cloud Run service.",
+    "Deploy a small Compute Engine VM as a forward proxy inside the VPC, and send all database traffic through the VM's public IP.",
+    "Enable Direct VPC egress on the Cloud Run service, pointing it at a newly created VPC dedicated to this connection."
+  ],
+  answer:[0],
+  explanation:"A Serverless VPC Access connector deployed in the same VPC and region as the VPN tunnel is the standard, documented way to let Cloud Run reach VPC-internal and on-prem-via-VPN destinations, with only a small connector resource to manage. Option D uses a real, even newer mechanism (Direct VPC egress), but sabotages it by pointing at a brand-new VPC — one that has no VPN tunnel attached, so on-premises traffic still can't be reached; Direct VPC egress has to target the VPC that actually has the tunnel. Option B is a disproportionate architecture change just to solve connectivity. Option C is a manual, hand-rolled proxy that also routes traffic over a public IP, defeating the point of using the existing private VPN tunnel."
+},
+{
+  id:"hq-mdb-01", tags:["managed-databases"], type:"single", official:false,
+  question:"A new financial ledger application needs strongly consistent reads and writes across multiple regions simultaneously, must scale horizontally well beyond a single machine, and must meet a 99.999% availability SLA. Your team wants to keep using standard PostgreSQL client libraries and tooling wherever possible. What should you do?",
+  options:[
+    "Use Cloud SQL for PostgreSQL with cross-region read replicas promoted automatically during regional failures.",
+    "Use AlloyDB for PostgreSQL in a single region with automatic High Availability across zones.",
+    "Use Spanner with the PostgreSQL interface enabled.",
+    "Use Cloud SQL for PostgreSQL configured for regional (multi-zone) high availability only."
+  ],
+  answer:[2],
+  explanation:"Spanner is the only option here that offers true multi-region strong consistency with horizontal scale and a 99.999% multi-region SLA, and its PostgreSQL interface lets the team keep using largely standard PostgreSQL drivers and tooling. Option A is wrong on two counts: Cloud SQL replicas are asynchronous (not strongly consistent) and aren't automatically promoted. Option B is the most tempting distractor — AlloyDB is excellent, and arguably more PostgreSQL-compatible than Spanner's interface — but its HA is zonal within a single region by default, not an active-active multi-region strongly-consistent write path, so it doesn't meet the multi-region or 99.999% requirements. Option D is explicitly single-region, which fails the multi-region requirement outright."
+},
+{
+  id:"hq-bts-01", tags:["bigtable-alloydb-storage"], type:"single", official:false,
+  question:"Your Bigtable table stores IoT sensor readings with a row key of '{timestamp}#{sensor_id}', formatted so timestamps sort in ascending order. You're seeing severe write hotspotting on a small number of nodes even though hundreds of thousands of distinct sensors send data continuously. You want to eliminate the hotspot with the least disruption to existing query patterns. What should you do?",
+  options:[
+    "Add more nodes to the Bigtable cluster to spread the write load across additional tablets.",
+    "Change the row key to '{sensor_id}#{timestamp}', so writes from different sensors land in different key ranges.",
+    "Enable Bigtable replication to a second cluster in another zone to double the effective write throughput.",
+    "Switch the table's storage type from SSD to HDD to increase maximum write throughput per node."
+  ],
+  answer:[1],
+  explanation:"Leading the row key with a monotonically increasing field like a timestamp means all concurrent writes land in the same, most-recent key range regardless of node count — the classic Bigtable hotspot cause. Leading with a high-cardinality, well-distributed field like sensor_id spreads writes across the keyspace and fixes the actual root cause. Adding nodes (A) doesn't help — if all writes still target the same narrow tablet, extra nodes just sit idle. Replication (C) improves read throughput and durability, not write distribution on the source pattern, since writes to both clusters still hit the same bad key design. Switching to HDD (D) is backwards: HDD has lower throughput than SSD for Bigtable, not higher — Google recommends SSD for nearly all production use."
+},
+{
+  id:"hq-cs-01", tags:["cloud-storage"], type:"single", official:false,
+  question:"Your Cloud Storage bucket holds report files. You want files that stop being read to automatically move from Standard to Nearline and eventually Coldline storage based on how recently they were last accessed — with no manual lifecycle rule to write for that part. Separately, all files must still be deleted 365 days after creation regardless of access pattern. What should you configure?",
+  options:[
+    "Enable Autoclass on the bucket, and add an Object Lifecycle Management rule with an 'age' condition of 365 and a Delete action.",
+    "Add an Object Lifecycle Management rule with a 'daysSinceAccessTime' condition and a SetStorageClass action for each target class, plus a rule with an 'age' condition of 365 and a Delete action.",
+    "Enable Object Versioning on the bucket, and add a lifecycle rule using 'daysSinceNoncurrentTime' to transition storage classes based on access.",
+    "Write a Cloud Scheduler job that runs daily, checks each object's last-read timestamp via the Cloud Storage API, and calls rewrite to change its storage class when it becomes stale."
+  ],
+  answer:[0],
+  explanation:"Autoclass is the purpose-built Cloud Storage feature that automatically transitions objects between storage classes based on access recency, with zero custom lifecycle rules needed for that part — and it's fully compatible with a normal Object Lifecycle Management rule handling the fixed 365-day deletion. Option B invents a lifecycle condition ('daysSinceAccessTime') that doesn't actually exist in Object Lifecycle Management — access-recency-based tiering is exactly what Autoclass automates instead. Option C's 'daysSinceNoncurrentTime' governs how long to keep old, superseded object versions after they're replaced — a different concept entirely from tiering live objects by access recency. Option D would technically work but is exactly the custom infrastructure the 'no manual rule' requirement asks you to avoid."
+},
+{
+  id:"hq-cs-02", tags:["cloud-storage","advanced-networking"], type:"single", official:false,
+  question:"Your company must guarantee that a Cloud Storage bucket's data is stored only within the European Union for compliance reasons, but a reporting service on a Compute Engine VM in us-central1 needs to read from it as fast as possible. You cannot replicate or copy the data outside the EU. What should you do?",
+  options:[
+    "Create the bucket with a dual-region location covering an EU region and us-central1.",
+    "Create the bucket with a single EU region location, and enable Cloud CDN in front of it to cache reads for the us-central1 service.",
+    "Create the bucket with the multi-region 'EU' location, and have the us-central1 VM read directly from it, accepting the added cross-region latency.",
+    "Create the bucket with a single EU region location, and use Storage Transfer Service to sync a copy into a second bucket in us-central1 for the reporting service to read."
+  ],
+  answer:[2],
+  explanation:"A strict EU-only requirement rules out anything that places or caches bytes outside the EU. The only fully compliant option is keeping the bucket EU-located and accepting the latency cost of a cross-region read — sometimes the correct answer is the slower one that doesn't break a hard constraint. Option A is the most tempting wrong answer: a dual-region location literally spans regions including one outside the EU, which directly violates 'must never leave EU' despite seeming like a clean way to get both goals. Option D is the most blatant violation — an explicit second copy of the data outside the EU. Option B is subtler: Cloud CDN is built for public-content caching performance (and the reader here is an internal VM, not public users), and edge caching outside the EU doesn't fit a compliance boundary control at all."
+},
+{
+  id:"hq-bs-01", tags:["block-storage"], type:"single", official:false,
+  question:"You need to increase a running production VM's boot persistent disk from 50 GB to 200 GB. The application cannot tolerate any downtime, and you want the Google-recommended, lowest-risk approach. What should you do?",
+  options:[
+    "Stop the VM, resize the persistent disk to 200 GB in the console, then start the VM again.",
+    "Resize the persistent disk to 200 GB while the VM is running, then grow the filesystem and partition from inside the running VM using the OS's own tools.",
+    "Create a new 200 GB disk, use 'dd' to clone the existing boot disk onto it, then swap the disks by stopping and restarting the VM with the new disk attached.",
+    "Take a snapshot of the current boot disk, create a new 200 GB disk from that snapshot, and attach it as the boot disk after stopping the VM."
+  ],
+  answer:[1],
+  explanation:"Persistent disks can be resized larger while attached to a running instance with zero downtime; the disk resize alone doesn't auto-expand the filesystem, so you still grow the partition and filesystem from inside the guest OS afterward, but no stop/start is required. Options A, C, and D are all technically valid ways to resize a disk in general, but every one of them requires stopping the VM at some point — directly violating the stated 'no downtime' requirement, which is the one detail that disqualifies all three."
+},
+{
+  id:"hq-vpc-01", tags:["vpc-networking","iam"], type:"single", official:false,
+  question:"Your organization uses a Shared VPC with a host project and two service projects: 'engineering' and 'finance'. Firewall rules for the shared VPC network are resources of the host project. You need engineers to create and manage firewall rules that target only instances tagged 'eng-tier', without being able to modify Finance's firewall rules, delete subnets, or change any other network configuration. What should you do, granting the least privilege necessary?",
+  options:[
+    "Grant the engineering team roles/compute.networkAdmin on the host project.",
+    "Grant the engineering team roles/compute.securityAdmin on the host project, with an IAM Condition restricting it to firewall rule resources that only the eng team's naming convention uses.",
+    "Grant the engineering team roles/compute.securityAdmin on the 'engineering' service project.",
+    "Grant the engineering team the Owner role on the 'engineering' service project so they have full control over their own environment."
+  ],
+  answer:[1],
+  explanation:"roles/compute.securityAdmin is correctly scoped to firewall-rule management (unlike networkAdmin, which also covers subnets, routes, VPN, and peering), and binding it at the host project — where Shared VPC firewall rules actually live — with an IAM Condition narrowing it to a resource-naming convention used only by engineering's rules keeps Finance's rules and the rest of the network untouched. Option A grants control over the entire network, far beyond firewall rules, badly violating least privilege. Option C doesn't work: a role granted on the service project has no authority over firewall rules, since that resource lives in the host project, not any service project — a common and important misunderstanding of Shared VPC. Option D is even more overprivileged, and still wouldn't grant firewall permissions on the host project's shared network."
+},
+{
+  id:"hq-vpc-02", tags:["vpc-networking"], type:"single", official:false,
+  question:"Your organization has three VPCs — 'prod-vpc', 'shared-services-vpc', and 'analytics-vpc' — each owned by a different team, that must all reach 'shared-services-vpc' and also reach each other directly. You've peered 'prod-vpc' and 'analytics-vpc' individually to 'shared-services-vpc', but 'prod-vpc' still cannot reach 'analytics-vpc', because VPC Peering is non-transitive. You want a scalable way to connect all current and future VPCs without manually meshing every pair. What should you do?",
+  options:[
+    "Create a direct VPC Peering connection between 'prod-vpc' and 'analytics-vpc' as well, and repeat this for every future new VPC pair that needs to communicate.",
+    "Use Network Connectivity Center to connect all three VPCs as spokes to a hub, enabling any-to-any reachability without a full peering mesh.",
+    "Enable 'export custom routes' and 'import custom routes' on the existing peering connections so routes propagate transitively through 'shared-services-vpc'.",
+    "Replace VPC Peering with Cloud VPN tunnels between every pair of VPCs, since VPN, unlike peering, supports transitive routing."
+  ],
+  answer:[1],
+  explanation:"Network Connectivity Center is Google's hub-and-spoke answer to VPC Peering's non-transitivity, avoiding an ever-growing full mesh of point-to-point peering connections as more VPCs join. Option A works for one more pair but explicitly fails the 'without manually meshing every pair' requirement — it's the brute-force approach the question is testing whether you'd avoid. Option C is a common, explicitly documented misconception: enabling custom route export/import on peering does not make peering transitive. Option D is also wrong — VPN tunnels are just as point-to-point as peering and don't solve transitivity either; meshing them manually is even more infrastructure to manage, not less."
+},
+{
+  id:"hq-lb-01", tags:["load-balancing"], type:"single", official:false,
+  question:"You're deploying a global HTTP(S) application with backend services in both us-central1 and europe-west1. You want a single global anycast IP address that automatically routes each user to their nearest healthy region, terminates TLS at Google's edge, and enforces Cloud Armor rules before traffic reaches any backend. What should you deploy?",
+  options:[
+    "A regional external Application Load Balancer in each region, with Cloud DNS geo-routing policies to send users to the nearest one.",
+    "A global external Application Load Balancer with backend services in both regions, and a Cloud Armor security policy attached to the backend service.",
+    "A global external Application Load Balancer with backend services in both regions, and a Cloud Armor security policy attached to each individual backend VM.",
+    "A Network Load Balancer with backends in both regions, since Network Load Balancers operate at Google's edge with a single anycast IP by default."
+  ],
+  answer:[1],
+  explanation:"A global external Application Load Balancer natively provides one anycast IP, edge TLS termination, and nearest-healthy-region routing across multi-region backend services, and Cloud Armor security policies attach at the backend-service level — the correct, documented attachment point. Option A gives you multiple IPs (one set per region) resolved differently per user via DNS, which is neither a single anycast IP nor as responsive to regional health as a true global load balancer. Option C attaches Cloud Armor to individual VMs, which isn't how it works — it attaches to backend services, not instances. Option D's own justification is false: Network Load Balancers are regional, Layer 4, pass-through products that do not operate at Google's edge, do not provide a single global anycast IP, and do not support Cloud Armor at all."
+},
+{
+  id:"hq-lb-02", tags:["load-balancing"], type:"single", official:false,
+  question:"You have several internal microservices in a single VPC and region that need HTTP path-based routing among each other — for example '/orders' goes to the orders service and '/payments' goes to the payments service. This traffic must never be reachable from outside the VPC. You want Layer 7 routing equivalent to an external Application Load Balancer, but fully internal. What should you deploy?",
+  options:[
+    "An internal passthrough Network Load Balancer with multiple backend services, one per path.",
+    "A regional internal Application Load Balancer with a URL map routing by path to different backend services.",
+    "A global external Application Load Balancer with a firewall rule blocking all traffic from outside the VPC's IP range.",
+    "Multiple internal passthrough Network Load Balancers, one per microservice, with client-side logic choosing which IP to call based on the path."
+  ],
+  answer:[1],
+  explanation:"The regional internal Application Load Balancer is the internal-only, Layer 7 product with URL-map path-based routing — the direct internal equivalent of the external ALB. Option A is Layer 4 and has no concept of HTTP paths or URL maps at all, so it can't do path-based routing by design. Option C still has a public, internet-facing anycast frontend by nature of being an external load balancer — a firewall rule restricting source IPs to the backends doesn't change that the frontend itself is externally addressable, the same 'public frontend with a firewall band-aid' trap in a different form. Option D reimplements path routing manually on the client using Layer 4 load balancers per service — it could work, but it's a high-maintenance, non-native reinvention of what the internal ALB already does."
+},
+{
+  id:"hq-an-01", tags:["advanced-networking"], type:"single", official:false,
+  question:"A SaaS vendor hosts their product in their own Google Cloud VPC and wants to offer your company private, low-latency access to one specific service endpoint — without peering your entire VPC to theirs, and without exposing either side's full network topology to the other. What Google Cloud feature is built for exactly this producer/consumer connection between separate organizations' VPCs?",
+  options:[
+    "VPC Peering, since it is Google's general-purpose mechanism for connecting two VPCs privately.",
+    "Private Service Connect, using a service attachment published by the vendor and a Private Service Connect endpoint created in your VPC.",
+    "Cloud VPN, establishing an IPsec tunnel between your VPC and the vendor's VPC.",
+    "Shared VPC, with the vendor's project attached as a service project of your host project."
+  ],
+  answer:[1],
+  explanation:"Private Service Connect is built specifically for this producer/consumer pattern: the vendor publishes a single service via a service attachment, and you create an endpoint in your own VPC that privately reaches just that service — no full-network exposure or peering on either side. VPC Peering (A) connects entire networks to each other, exposing far more topology than intended — exactly what the vendor wants to avoid. Cloud VPN (C) is a real private-connectivity option, but it's still a network-to-network mechanism implying broader mutual trust, not a scoped single-service model. Shared VPC (D) requires one project to become administratively subordinate to a host project, typically within the same organization — the wrong trust and ownership model entirely for two independent companies."
+},
+{
+  id:"hq-iac-01", tags:["infrastructure-as-code"], type:"single", official:false,
+  question:"Five engineers run 'terraform apply' against the same Google Cloud environment from their own laptops. Two engineers running apply at nearly the same time recently corrupted the state file. You want state that survives any single laptop being lost and prevents concurrent applies from corrupting it, using a Google Cloud-native backend with the least operational overhead. What should you do?",
+  options:[
+    "Configure a 'local' backend, and have engineers manually copy the state file to a shared Google Drive folder after every apply.",
+    "Configure a 'gcs' backend pointing at a Cloud Storage bucket, relying on the backend's native locking to serialize applies.",
+    "Configure a 'gcs' backend pointing at a Cloud Storage bucket with Object Versioning enabled, which provides both locking and state history.",
+    "Configure a 'gcs' backend pointing at a Cloud Storage bucket, and separately require engineers to coordinate applies manually in a shared chat channel to avoid overlap."
+  ],
+  answer:[1],
+  explanation:"Terraform's native GCS backend stores state remotely (surviving any single laptop loss) and implements real locking using Cloud Storage's object generation preconditions — both requirements met by one built-in, Google-native feature with nothing extra to manage. Option A isn't remote-native and has no locking mechanism at all, so it doesn't stop concurrent-write corruption. Option C is a plausible but incorrect causal claim: Object Versioning is genuinely useful for state history and rollback, but it's not what provides locking — it keeps old copies, it doesn't stop two concurrent writers from both writing 'current' at once. Option D still leaves the actual race condition unsolved, since human coordination isn't a real locking mechanism."
+},
+{
+  id:"hq-ops-01", tags:["cloud-operations"], type:"single", official:false,
+  question:"Your team gets paged too often because of brief, self-resolving error spikes. You want an alerting policy that only fires when your service's error rate stays above 5% for a full 10 minutes — not a momentary blip — and you want notifications routed differently depending on which team owns the affected service, without writing custom scripts. What should you do?",
+  options:[
+    "Configure the alerting policy's condition with a 10-minute retest/rolling window before it triggers, and use separate notification channels per policy, assigned per service owner.",
+    "Configure the alerting policy to trigger immediately on any threshold breach, and add a Cloud Function that waits 10 minutes, checks whether the condition persisted, and only then calls the appropriate team's webhook.",
+    "Set the alert's severity level to 'critical' only for services owned by the on-call team, since severity level controls how long a condition must persist before notifying.",
+    "Use a single alerting policy for all services, and rely on Cloud Monitoring's default incident auto-close behavior to suppress notifications for spikes shorter than 10 minutes."
+  ],
+  answer:[0],
+  explanation:"Cloud Monitoring alerting policies natively support a duration condition — the metric must violate the threshold for the whole configured window before the policy fires — avoiding brief-blip pages with no custom code, and notification channels can be assigned per policy to route different services to different teams. Option B reimplements a feature that already exists natively using a hand-rolled Cloud Function, violating 'without writing custom scripts' even though it would work. Option C is a factual trap: alert severity is a label for classifying an incident, it does not control trigger-duration or persistence behavior. Option D invents a behavior that doesn't exist — auto-close ends an already-fired incident, it doesn't retroactively decide not to have notified about a short spike in the first place."
+},
+{
+  id:"hq-bq-01", tags:["bigquery-pubsub"], type:"single", official:false,
+  question:"You're building a billing event pipeline on Pub/Sub. Duplicate delivery of a billing event would double-charge a customer, so your subscriber must process each message exactly once. You also need all events for the same customer processed in the order they were published. You want to use Pub/Sub's built-in capabilities rather than custom deduplication logic. What should you configure?",
+  options:[
+    "Enable exactly-once delivery on the subscription, and set an ordering key equal to the customer ID on each published message, with message ordering enabled on the subscription.",
+    "Enable exactly-once delivery on the topic, and rely on Pub/Sub's default global ordering across all messages.",
+    "Use at-least-once delivery with a short acknowledgement deadline, and deduplicate in the subscriber using each message's publish timestamp.",
+    "Enable exactly-once delivery on the subscription, and publish each customer's events to a separate topic per customer to guarantee ordering."
+  ],
+  answer:[0],
+  explanation:"Exactly-once delivery is a subscription-level setting, and per-customer ordering is achieved with an ordering key (the customer ID) plus enabling message ordering on the subscription — both built in, no custom dedup code required. Option B has two factual errors: exactly-once delivery is configured on the subscription, not the topic, and Pub/Sub has no default global ordering — ordering is opt-in and always per-key, never global. Option C's publish timestamps aren't guaranteed unique for deduplication (clock skew and retries can collide), and this is exactly the custom logic the question says to avoid. Option D is a real anti-pattern at scale — a topic per customer is unbounded sprawl — and isn't how Pub/Sub achieves ordering anyway; ordering keys within one topic are the documented mechanism."
+},
+{
+  id:"hq-bq-02", tags:["bigquery-pubsub","apis-quotas-billing"], type:"single", official:false,
+  question:"Your organization's BigQuery costs have become unpredictable because dozens of teams run ad hoc queries, and a single poorly written query can scan terabytes under on-demand pricing. Finance wants a fixed, predictable monthly BigQuery cost org-wide, and teams still need headroom to run heavy queries during peak periods without hard-failing their jobs. What should you do?",
+  options:[
+    "Set a query-level maximum bytes billed limit on every query using --maximum_bytes_billed, so no single query can exceed a fixed cost.",
+    "Purchase BigQuery editions capacity commitments (slots) at the organization level, and use autoscaling within that commitment to absorb peak demand.",
+    "Set a hard daily custom quota on bytes scanned per project using the BigQuery API's quota configuration, rejecting queries once the quota is hit.",
+    "Migrate all datasets to BI Engine, which charges a fixed monthly reservation fee instead of per-query scan costs."
+  ],
+  answer:[1],
+  explanation:"BigQuery editions slot commitments convert variable per-byte-scanned costs into a predictable, fixed periodic cost for a shared pool of query-processing capacity, and autoscaling within or above that baseline absorbs bursty peak demand without hard-failing jobs — exactly matching both requirements at once. Option A caps individual queries but produces no single predictable org-wide monthly number, and it fails jobs outright rather than giving headroom. Option C invents a mechanism that isn't how BigQuery custom quotas actually work. Option D misunderstands BI Engine — it's an in-memory acceleration layer for specific query patterns layered on top of existing datasets, not a replacement for BigQuery's core storage and query pricing model."
+},
+{
+  id:"hq-dae-01", tags:["data-analytics-etl"], type:"single", official:false,
+  question:"You need a pipeline that continuously aggregates events from Pub/Sub into 5-minute windows and writes results to BigQuery, and you also periodically need to reprocess months of historical data from Cloud Storage using the exact same aggregation logic. You want a fully managed, serverless service and a single codebase that handles both the streaming and batch cases with the same programming model. What should you use?",
+  options:[
+    "Cloud Composer to orchestrate a Cloud Run job for streaming and a separate BigQuery scheduled query for batch reprocessing.",
+    "Dataflow, using the Apache Beam unified batch-and-streaming programming model, running the same pipeline definition against either the Pub/Sub source or the Cloud Storage source.",
+    "Dataproc with a Spark Streaming job for the streaming case, and a separate PySpark batch job for historical reprocessing.",
+    "Pub/Sub's built-in BigQuery subscription for streaming, and the 'bq load' command run manually for historical batch loads."
+  ],
+  answer:[1],
+  explanation:"Dataflow, built on Apache Beam, is specifically designed around one unified model where the same pipeline code runs in either streaming or batch mode depending on the source — exactly matching 'same codebase, same programming model,' and it's fully managed with no cluster to run. Option A uses two entirely different implementations (a Cloud Run job and a separate SQL scheduled query), failing the single-codebase requirement even though each piece is individually managed. Option C can do both, but requires managing Spark clusters (not truly serverless) and, as described, still uses two separate job implementations rather than one unified pipeline. Option D's built-in subscription only handles simple streaming inserts with no windowed aggregation, and manual 'bq load' for historical batches shares no logic with it at all."
+},
+{
+  id:"hq-ciam-01", tags:["cloud-identity-iam-ops"], type:"single", official:false,
+  question:"Your HR application runs behind an internal Application Load Balancer and must only be accessible from company-managed laptops that meet security requirements — disk encryption, screen lock enabled, current OS patch level. You want to enforce this device-posture check as an additional condition on top of each user's existing IAM permissions, without deploying and managing a separate VPN or proxy. What should you do?",
+  options:[
+    "Configure Identity-Aware Proxy (IAP) with an access level in Access Context Manager that requires a specific device policy, applied to the IAP-protected resource.",
+    "Add a VPC firewall rule that only allows traffic from IP ranges assigned to known corporate device management software.",
+    "Add an IAM Conditions expression on each user's role binding that checks the device's certificate serial number before granting access.",
+    "Deploy Cloud VPN with a per-device pre-shared key, so only devices with a provisioned key can establish a tunnel to reach the application."
+  ],
+  answer:[0],
+  explanation:"IAP combined with Access Context Manager access levels is the documented Context-Aware Access mechanism for layering device-posture conditions — managed device, disk encryption, patch level — on top of ordinary IAM permissions, using IAP as a fully managed front door with no VPN or proxy to run. Option B's IP-based check isn't a real device-posture signal at all; it doesn't verify encryption or patch state, and IPs can roam or be reused. Option C misassigns responsibility: IAM Conditions handle certain resource and request attributes, but device-posture verification is specifically Access Context Manager's job, not a raw IAM Condition expression. Option D is exactly the standing VPN infrastructure the question says to avoid, and a pre-shared key proves possession of a secret, not device compliance."
+},
+{
+  id:"hq-vma-01", tags:["vm-manager-access"], type:"single", official:false,
+  question:"You need to SSH into a Compute Engine VM that has no external IP address, without standing up and maintaining a bastion host, while controlling who can connect using IAM roles rather than manually distributed SSH keys, with every connection audit-logged. What should you use?",
+  options:[
+    "IAP TCP forwarding (IAP-secured tunnels) for SSH, granting roles/iap.tunnelResourceAccessor to the users who need access.",
+    "Generate a project-wide SSH key pair, and share the private key with everyone who needs access to any VM in the project.",
+    "Assign an ephemeral external IP address to the VM only when someone needs to connect, then remove it afterward.",
+    "Set up OS Login, and additionally configure Cloud NAT so users can reach the VM's external IP through the NAT gateway."
+  ],
+  answer:[0],
+  explanation:"IAP TCP forwarding is the documented, no-external-IP, no-bastion way to SSH into a private VM, gated by the roles/iap.tunnelResourceAccessor IAM role and fully audit-logged. Option B is the exact anti-pattern the scenario rules out — a shared static key is neither IAM-based nor individually attributable. Option C technically works but reintroduces the internet exposure the no-external-IP design was avoiding, and is manual and high-friction. Option D is architecturally backwards: Cloud NAT provides outbound-only egress from private instances to the internet — it cannot be used for anyone to reach inbound into a VM, so pairing it with OS Login doesn't achieve inbound access at all."
+},
+{
+  id:"hq-ch-01", tags:["compute-hardening"], type:"single", official:false,
+  question:"Your security team requires that sensitive Compute Engine VMs can only ever boot with verified, untampered firmware, bootloader, kernel, and drivers, and that you can remotely and cryptographically verify a VM's boot integrity, without deploying any third-party attestation infrastructure. What should you configure on these VMs?",
+  options:[
+    "Shielded VM, with Secure Boot, vTPM, and Integrity Monitoring all enabled.",
+    "Confidential VM, since encrypting memory in use prevents any modification to the boot chain.",
+    "A custom startup script that computes a checksum of the kernel and compares it against a known-good value before allowing the application to start.",
+    "Shielded VM with only Secure Boot enabled, since Secure Boot alone provides remote attestation of the full boot state."
+  ],
+  answer:[0],
+  explanation:"Shielded VM bundles Secure Boot (only signed, trusted bootloader and kernel components load), a virtual TPM (enables measured boot and supports remote attestation), and Integrity Monitoring (compares boot measurements against a known-good baseline and reports discrepancies) — together, exactly the 'verified boot plus remotely provable integrity, no third-party infrastructure' requirement. Confidential VM (B) is a real, valuable feature, but it encrypts memory contents while in use to protect data confidentiality from the hypervisor — a different concern entirely from boot-chain integrity. A startup-script checksum (C) runs after the OS has already booted, on a system that may already be compromised, and can't verify its own boot chain or provide remote cryptographic attestation. Option D is the precise trap: Secure Boot alone blocks unsigned components from loading, but the remote-attestation and measured-boot-reporting capability specifically comes from the vTPM and Integrity Monitoring pieces, not Secure Boot by itself."
+},
+
 ];
 
 if (typeof module !== "undefined") { module.exports = QUESTION_BANK; }
