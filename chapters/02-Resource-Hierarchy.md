@@ -75,5 +75,25 @@ Confusingly named: the service is "Organizational Policy," but the individual ru
 - Know that project IDs are immutable and globally unique; project names are not.
 - Know the IAM-vs-org-policy distinction (**who** vs **what**) — this is a classic ACE-style distractor pairing.
 - Know that org policy constraints require both a constraint definition **and** an enforced rule to take effect.
+## Project lifecycle — creating, moving, shutting down
+
+- **Creating**: `gcloud projects create PROJECT_ID` (optionally `--folder=` or `--organization=`), then link a billing account before most APIs will work. Creating a separate project is the standard answer for "we need a clean production environment" — projects are the isolation boundary for IAM, quotas, billing attribution, and enabled APIs.
+- **Separate projects per environment** (dev / staging / prod) is Google's recommended pattern, not separate folders alone: it gives independent quotas, independent API enablement (smaller attack surface), and clean cost attribution. Separate projects **per microservice** is the recommended way to enable only the APIs each service actually needs.
+- **Shutting down**: the recommended way to decommission an idle project is to **shut it down** from IAM & Admin → Settings (or `gcloud projects delete PROJECT_ID`) as a Project Owner. This is a single action that stops all billing and schedules deletion. It is far fewer steps than deleting resources individually.
+- **The 30-day recovery window**: a shut-down project enters a *pending deletion* state for ~30 days, during which an Owner can **restore** it (`gcloud projects undelete`). After that it's permanently deleted and **the project ID can never be reused**.
+- **Liens** (`gcloud alpha resource-manager liens create`) block project deletion entirely until the lien is removed — Bucket Lock places one automatically (see [[28-Compute-Hardening-and-Specialized-Instances]]).
+- **Moving projects**: projects can be moved between folders, and existing projects can be **migrated into a newly created organization** using Resource Manager (the "Project Mover" tooling). When a scenario asks for the *least effort* way to bring existing workloads under a new organization, migrating the existing projects beats recreating resources in new projects.
+
+## Labels vs. tags vs. network tags — three different things
+
+- **Labels**: free-form key/value pairs on resources, used for **cost attribution and filtering**. Labels flow through to the Cloud Billing export, which is what makes "attach labels for owner/purpose, then export billing to BigQuery" the standard cost-analysis answer (see [[06-Billing]]).
+- **Tags (secure tags)**: org-level, access-controlled key/value resources attached to org/folder/project nodes, referenceable from **IAM Conditions** and **firewall policies**. Unlike labels, they're a governance primitive, not a billing one.
+- **Network tags**: simple strings on a VM used as the target/source selector of a VPC firewall rule (see [[20-VPC-Networking]]). Unrelated to either of the above despite the name.
+
+
+- Shutting down a project is the recommended one-step decommission; it enters a ~30-day pending-deletion window during which an Owner can restore it, after which the project ID is gone forever.
+- Existing projects can be **migrated** into a newly created organization via Resource Manager — the least-effort answer for "set up a new org without disturbing existing workloads."
+- Separate projects per environment (and per microservice) is the recommended isolation pattern: independent IAM, quotas, enabled APIs, and cost attribution.
+- Labels (billing/filtering) vs. secure tags (IAM conditions & firewall policies) vs. network tags (firewall rule targets) are three distinct concepts that share confusingly similar names.
 
 See also: [[03-IAM-Fundamentals]], [[cheatsheet-resource-hierarchy]]

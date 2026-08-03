@@ -121,6 +121,45 @@ Cloud Asset Inventory is a global metadata inventory service for viewing, search
 - Metadata comes from several sources: the resource's own properties, policies attached to it (IAM, organization policy, Access Context Manager), and runtime information such as OS inventory data (tied into VM Manager — see [[17-VM-Manager]]).
 - Update latency is normally described as eventual consistency, with most asset changes reflected within minutes.
 
+## Logs-based metrics — turning log entries into alerts
+
+A **logs-based metric** counts (or extracts a value from) log entries matching a filter, turning them into a Cloud Monitoring time series you can chart and alert on. This is the mechanism whenever a requirement is "alert me when *this thing appears in the logs*," because Monitoring alerts on metrics, not raw text.
+
+- **Counter** metrics count matching entries; **distribution** metrics extract a numeric field from the entry into a histogram.
+- Two flavours: **system** logs-based metrics (predefined) and **user-defined** ones you create from a Log Explorer filter.
+- Labels can be extracted from the log entry so the metric is broken down by user, instance, or status code.
+
+Worked example that appears in question banks: to be notified of **unapproved DDL (schema-change) statements against Cloud SQL**, create a logs-based metric in Cloud Logging filtering DDL statements out of the Cloud SQL audit logs, then create a Cloud Monitoring **alerting policy** on that metric. Scraping logs with a scheduled script or exporting everything to BigQuery and querying it periodically are the slower, higher-effort distractors.
+
+Cloud Monitoring can also alert **directly on log entries** (log-based alerting policies) for simple "any matching entry" cases, and on **SQL results from Log Analytics** for aggregate patterns.
+
+## Log Router, sinks, and exclusions — where logs actually go
+
+- A **sink** = a **filter** + a **destination**. Destinations are **Cloud Storage** (cheap long-term archive), **BigQuery** (SQL analysis), **Pub/Sub** (stream to a third party or trigger processing), and **another Cloud Logging bucket** (including one in a different project).
+- **Retaining audit logs for many years and running ad-hoc SQL over them → export to BigQuery.** Cloud Storage is cheaper for pure retention but gives no query surface; Pub/Sub is a transport, not storage.
+- **Aggregated sinks** are created at the **folder or organization** level and capture logs from every project underneath in one place — the standard answer for centralised, org-wide log retention and compliance.
+- Sinks route logs to a **separate project** — the clean way to give developers access to production *logs* without granting any access to production *resources*.
+- Each sink has a **writer identity** (a service account) that must be granted write permission on the destination, or the sink silently fails.
+- **Exclusion filters** drop high-volume, low-value entries before they're stored, which is the primary lever for controlling Logging ingestion cost.
+- Creating and managing sinks requires **`roles/logging.configWriter`**; reading log entries requires `roles/logging.viewer`, plus `roles/logging.privateLogViewer` for Data Access logs.
+
+## Finding things in Logs Explorer
+
+Practical query patterns worth recognising:
+
+- **"When was this resource created / who created it?"** → query the **Admin Activity** audit log for that resource type (e.g. `protoPayload.methodName="google.iam.admin.v1.CreateServiceAccount"` filtered to the Service Account resource). Admin Activity is always on, so this works retroactively without any setup.
+- **"Which files did this user view, and what metadata did they change?"** → **Data Access** audit logs, filtered by principal — but only if Data Access logging was enabled on those buckets beforehand.
+- **"Why was this request blocked?"** → **Policy Denied** logs.
+- Filters combine resource type, log name, severity, principal email, and time range; saved queries and the `logName`/`protoPayload` fields are the usual building blocks.
+
+## Custom and agent metrics
+
+Cloud Monitoring's built-in metrics cover infrastructure; anything application-specific — request counts, queue depth, **third-party license counts**, business KPIs — is a **custom metric**, written either by the Ops Agent (via a configured receiver) or directly by the application through the Monitoring API/OpenTelemetry. The full "dashboard plus alerting" answer for an application-health scenario is therefore: **Cloud Monitoring dashboards for system status, agents/custom metrics for the application-specific series, and alerting policies on both** — no third-party tooling required.
+
+## IAM Recommender and access reviews
+
+The Active Assist family includes **IAM Recommender**, which analyses ~90 days of actual usage and recommends removing unused roles and permissions, and flags **unused service accounts**. It is the answer for "quarterly access reviews," "identify and clean up over-permissioned principals," and "find service accounts nobody has used in 90 days" — typically paired with **Cloud Audit Logs** (the immutable record of administrative actions), **Security Command Center** (anomaly and misconfiguration detection), and **Cloud Scheduler** when the cleanup itself must be automated on a cadence. See [[33-Security-and-Governance-Services]] for the wider Policy Intelligence toolset.
+
 ## Exam-relevant takeaways
 
 - Know the four Cloud Audit Log categories (Admin Activity, Data Access, System Event, Policy Denied) — Admin Activity is always-on; Data Access must be explicitly enabled due to cost/volume.
@@ -136,5 +175,11 @@ Cloud Asset Inventory is a global metadata inventory service for viewing, search
 - Cloud Asset Inventory = organization-wide metadata inventory with up to 35 days of change history, effective-IAM-policy lookups, and BigQuery/Cloud Storage export — the go-to answer for "what resources exist and who can access them" questions.
 - Managed Service for Prometheus = a fully managed, Cloud Monitoring-backed home for Prometheus metrics — keeps PromQL/Grafana/existing alerting rules working without self-hosting Prometheus servers; named explicitly in the exam guide.
 - Audit log retention/access: Admin Activity + System Event = 400 days fixed & free; Data Access + Policy Denied = 30 days default (configurable), billed past the free tier. **Logs Viewer** role excludes Data Access logs; **Private Logs Viewer** includes them.
+
+- **Logs-based metrics** are how you alert on something appearing in the logs (e.g. unapproved DDL against Cloud SQL): create the metric from a Logging filter, then an alerting policy on that metric.
+- A sink is a filter + destination: **BigQuery** for long retention with ad-hoc SQL, Cloud Storage for cheap archive, Pub/Sub for streaming. **Aggregated sinks** at folder/org level centralise logs; sinks into a **separate project** give developers production logs without production access. Sinks need `roles/logging.configWriter` and a writer identity with permission on the destination.
+- Admin Activity audit logs are always on, so "when was this resource created" is answerable retroactively; Data Access logs only exist if enabled beforehand.
+- Application-specific series (request counts, third-party license counts) are **custom metrics** from the Ops Agent or the Monitoring API — dashboards plus alerting policies cover the whole "system status and alerts" requirement natively.
+- **IAM Recommender** drives access reviews and unused-service-account cleanup, typically alongside Cloud Audit Logs and Security Command Center.
 
 See also: [[07-GCP-Interfaces]], [[17-VM-Manager]], [[23-Cloud-Storage]]

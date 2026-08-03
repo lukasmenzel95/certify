@@ -50,6 +50,28 @@ Two further architectural distinctions worth knowing cold:
 
 Resilience follows directly from scope: a global load balancer survives a regional outage (traffic just shifts to remaining regions); a regional load balancer only survives a zonal outage within that region, and a regional outage takes the whole regional load balancer down with it — a useful fact for "how do I design for HA" scenario questions layered on top of the material in [[15-Instance-Templates-and-Groups]].
 
+## Network Endpoint Groups (NEGs) — backends beyond instance groups
+
+A backend service doesn't have to point at a managed instance group. **Network Endpoint Groups** are the mechanism for everything else, and each type answers a specific scenario:
+
+| NEG type | Backends it represents |
+|---|---|
+| **Serverless NEG** | Cloud Run, Cloud Functions, or App Engine services |
+| **Zonal NEG** (`GCE_VM_IP_PORT`) | Specific VM IP:port pairs — used for container-native load balancing straight to GKE Pods |
+| **Internet NEG** | An external backend outside Google Cloud, addressed by FQDN or IP |
+| **Hybrid connectivity NEG** | On-premises or other-cloud backends reachable over Interconnect/VPN |
+| **Private Service Connect NEG** | A published PSC service as a backend |
+
+**Serverless NEGs** are the specific answer for "put an external Application Load Balancer in front of Cloud Run" — which is how you add cross-region routing, a custom domain with a Google-managed certificate, Cloud CDN, Cloud Armor, or weighted splitting *across regions* on top of Cloud Run's own revision-level traffic splitting.
+
+## Backend service settings worth knowing
+
+- **Balancing mode** — how a backend's capacity is measured: `UTILIZATION` (instance-group CPU), `RATE` (requests per second, per instance or per group), or `CONNECTION` (for L4). Combined with `capacityScaler`, this is how traffic is shaped across backends, including draining a backend to zero for a blue/green cutover.
+- **Health checks** decide which backends receive traffic. Protocol options are HTTP/HTTPS/HTTP2, TCP, SSL, and gRPC; an HTTP health check can target a specific path such as `/health` and requires a 200 response. Tunables are check interval, timeout, and healthy/unhealthy thresholds ("recreate after 4 failed checks 15 seconds apart" translates directly into `--unhealthy-threshold=4 --check-interval=15s`). Firewall rules must allow Google's health-check ranges (`35.191.0.0/16` and `130.211.0.0/22`) to reach the backends.
+- **Session affinity** — client IP, generated cookie, or header-based, when a workload needs sticky sessions.
+- **SSL certificates** — Google-managed certificates are provisioned and renewed automatically for domains you control; self-managed certs are uploaded. Global external ALBs also support SSL policies to constrain TLS versions/ciphers.
+- **Static IP** — reserve a **global** static external IP for a global load balancer and a **regional** one for a regional load balancer. A reserved LB frontend IP is what lets backends be replaced (blue/green, instance recreation) without ever changing DNS.
+
 ## Exam-relevant takeaways
 
 - ALB = Layer 7/HTTP; NLB = Layer 3-4/TCP-UDP — a very likely direct exam pairing.
@@ -59,5 +81,9 @@ Resilience follows directly from scope: a global load balancer survives a region
 - Know that global vs. regional Application Load Balancer is a real architectural choice with practical connectivity implications, not just a "closer to my users" cosmetic setting.
 - Official decision order: traffic type → external vs. internal → global/cross-region vs. regional. Proxy vs. passthrough determines whether the backend sees the real client IP. Premium vs. Standard Tier is a latency/cost trade-off, not available for every load balancer type.
 - Global load balancers survive a regional outage; regional load balancers only survive a zonal outage within their own region.
+
+- **Serverless NEGs** are how an external Application Load Balancer fronts Cloud Run / Cloud Functions / App Engine — the answer for adding cross-region routing, custom domains, CDN, or Cloud Armor on top of Cloud Run.
+- Health checks: pick the protocol and path (e.g. HTTP on `/health` expecting 200); interval and unhealthy-threshold map directly to phrasings like "recreate after 4 failed checks 15 seconds apart." Allow `35.191.0.0/16` and `130.211.0.0/22` through the firewall.
+- Reserve a **global** static IP for a global LB frontend so backends can be replaced (blue/green, instance recreation) without ever touching DNS.
 
 See also: [[15-Instance-Templates-and-Groups]], [[20-VPC-Networking]]

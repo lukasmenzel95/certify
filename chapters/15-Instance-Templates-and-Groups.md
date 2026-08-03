@@ -49,11 +49,53 @@ Three types:
 - Hands-on gotcha: after stopping the web server on the instance to force an unhealthy state, the instance group **does** replace it — but propagation/detection can take several minutes in practice. Budget real margin for this in production expectations, not seconds.
 - Setting min = max replicas (e.g. both = 1) intentionally disables the autoscaler's ability to add/remove instances — useful when you only ever want exactly one instance but still want auto-healing.
 
+## Zonal vs. regional MIGs — the terminology the exam uses
+
+The console's "single zone" and "multiple zones" options correspond to the terms used in questions and in `gcloud`:
+
+- **Zonal MIG** — all instances in one zone. A zone failure takes the whole group down.
+- **Regional MIG** (a *regional managed instance group*) — instances spread across (by default, three) zones in a region, surviving the loss of any one zone. This is the standard answer for "must keep serving if any single zone fails," and it still provides autohealing and autoscaling. Target size is distributed across zones, which is why a regional group's actual instance count can exceed a naively stated minimum.
+
+Both are created from an instance template; regional is chosen at creation and can't be changed afterwards.
+
+## Rolling updates: `maxSurge` and `maxUnavailable`
+
+Because instance templates are immutable, updating a MIG means pointing it at a **new template** and running a rolling update:
+
+```
+gcloud compute instance-groups managed rolling-action start-update GROUP \
+  --version=template=NEW_TEMPLATE --max-surge=1 --max-unavailable=0
+```
+
+- **`maxSurge`** — how many instances the group may temporarily add *above* target size during the rollout.
+- **`maxUnavailable`** — how many existing instances may be taken out of service *before* their replacements are serving.
+
+**`maxUnavailable=0` with `maxSurge≥1` is the only combination that guarantees capacity never drops** — the group creates and health-checks a replacement first, then removes the old instance. The reverse (`maxSurge=0`, `maxUnavailable≥1`) shrinks capacity mid-rollout and is the standard wrong answer whenever the requirement says "must maintain full serving capacity" or "the VM count must never decrease." In a regional MIG the settings apply per zone.
+
+Update mode can also be **proactive** (replace instances now) or **opportunistic** (apply the new template only when an instance is recreated anyway), and a **canary** rollout is expressed by giving the group two versions with a `target-size` on the new one.
+
+## Autoscaling signals beyond CPU
+
+A MIG autoscaler can scale on:
+
+- **Average CPU utilization** (the default, and the answer to a plain "scale when average CPU passes 70%").
+- **HTTP load-balancing serving capacity** — utilization or **requests per second (RPS)** against the backend service. This is the right signal when the workload's load correlates with request rate rather than CPU.
+- **Cloud Monitoring metrics**, including custom metrics (queue depth, in-flight jobs).
+- **Schedules** — pre-scale for known busy periods.
+- **Predictive autoscaling** — forecasts from historical CPU patterns and provisions ahead of demand.
+
+Two configuration facts that decide several questions: the autoscaler attaches to the **group**, never to a template (so the order is always *template → group → autoscaler*), and **unmanaged instance groups cannot autoscale or autoheal at all**. Setting `min = max = 1` gives exactly one instance with autohealing still active — the answer to "always available but only ever one VM."
+
 ## Exam-relevant takeaways
 
 - Instance template = reusable launch config (not a snapshot); Machine image = point-in-time snapshot.
 - Know the three MIG types (stateless/stateful/unmanaged) and match to workload type (stateful → databases/anything needing persistent local data).
 - Multi-zone MIGs bias toward having presence in every zone, which can mean more running instances than the stated minimum.
 - Auto-repair requires a health check to be attached — it's not automatic just by being a MIG.
+
+- **Regional MIG** (multi-zone) is the answer for surviving a zone failure; a zonal MIG dies with its zone, and manually launched VMs lose because they don't autoheal or autoscale.
+- **`maxUnavailable=0` with `maxSurge≥1`** is the only rolling-update setting that guarantees capacity never drops — the reverse is the standard wrong answer.
+- Instance templates are immutable: updating a MIG means creating a new template and running `rolling-action start-update`.
+- Autoscaling signals include CPU, **HTTP load-balancing utilization / requests per second**, Cloud Monitoring (incl. custom) metrics, schedules, and predictive mode. Order is always template → group → autoscaler, and unmanaged groups can't autoscale at all.
 
 See also: [[14-Compute-Engine-VM-Config]]

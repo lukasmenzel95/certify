@@ -93,6 +93,28 @@ A handful of object types show up constantly once you go past "just run a pod" �
 - Provides versioning and rollback for your application configs; integrates well with GKE but isn't GKE-specific.
 - Chart structure includes a `Chart.yaml` plus a `charts/` directory for dependencies (e.g. a WordPress chart depending on other charts).
 
+## Service types — the four values of `spec.type`
+
+"Service" was introduced above as the answer to ephemeral Pod IPs; the **type** determines who can reach it, and questions distinguish them by name:
+
+| Type | Reachable from | Typical use |
+|---|---|---|
+| **ClusterIP** (default) | Inside the cluster only | Internal service-to-service calls — the answer for "backend API must not be reachable from the internet" and for "service A must reliably call service B even as B's Pods are rescheduled" |
+| **NodePort** | Outside, via `<NodeIP>:<30000–32767>` | Rarely used directly; the building block underneath LoadBalancer |
+| **LoadBalancer** | The internet (or the VPC, if annotated internal) | Publishing a frontend — on GKE this provisions a Google Cloud load balancer automatically |
+| **ExternalName** | N/A — returns a CNAME | Aliasing an external DNS name into the cluster |
+
+Every Service also gets a stable in-cluster **DNS name** (`service.namespace.svc.cluster.local`, usually shortened to just `service`), resolved by CoreDNS. Calling a backend by its **ClusterIP Service DNS name** — not by Pod IP, not by a hardcoded address — is the recommended pattern for inter-service communication, and it is the answer to "how do we keep frontend↔backend communication working through updates, rescheduling, and scaling."
+
+**Ingress** sits above Services: it defines HTTP(S) host/path routing rules that map to one or more Services, and on GKE it provisions an external (or internal) Application Load Balancer. Use a LoadBalancer Service for a single L4 endpoint; use Ingress when you need L7 routing, TLS termination, or several services behind one address.
+
+## Rollouts and probes
+
+- A Deployment's default update strategy is **RollingUpdate**, tuned with `maxSurge` and `maxUnavailable` — the same trade-off as a managed instance group (see [[32-Reliability-DR-and-Deployment-Strategies]]). The alternative strategy is `Recreate`, which accepts downtime.
+- `kubectl rollout status deployment/NAME` watches a rollout; **`kubectl rollout undo deployment/NAME`** rolls back to the previous ReplicaSet.
+- **Readiness probe** — decides whether a Pod should receive traffic; a failing readiness probe removes the Pod from Service endpoints without restarting it. **Liveness probe** — decides whether the container is stuck; a failing liveness probe restarts it. **Startup probe** — gives slow-booting containers time before the other probes apply. Confusing readiness and liveness is a classic distractor: readiness controls *traffic*, liveness controls *restarts*.
+- **Resource requests** drive scheduling (which node a Pod fits on) and **limits** cap consumption; a Pod whose limits equal its requests is in the **Guaranteed** QoS class, which is what GKE Autopilot requires.
+
 ## Exam-relevant takeaways
 
 - Know the hierarchy: Cluster → Namespace → Node (control plane vs. worker) → Pod → Container.
@@ -104,5 +126,10 @@ A handful of object types show up constantly once you go past "just run a pod" �
 - Network Policies restrict pod-to-pod traffic (default is allow-all within the cluster) — the Kubernetes-native equivalent of a firewall rule, distinct from a VPC firewall rule.
 - DaemonSet = one pod copy per node (agents/collectors); Job = run-to-completion batch task; Deployment = long-running, replicated app — three different controller shapes for three different needs.
 - PV/PVC is the standard pattern for durable storage in Kubernetes — a Volume alone only lasts as long as the pod.
+
+- **ClusterIP** = internal only (the answer for a backend that must not be internet-reachable, and for stable service-to-service calls via its DNS name); **NodePort** = node IP:port; **LoadBalancer** = provisions a cloud load balancer; **ExternalName** = CNAME alias.
+- Calling a backend by its **Service DNS name** — never by Pod IP — is what keeps communication working through updates, rescheduling, and scaling.
+- **Readiness** probes control whether a Pod receives traffic; **liveness** probes control whether it gets restarted. Don't swap them.
+- Deployment rollouts use `maxSurge`/`maxUnavailable` like a MIG; `kubectl rollout undo` is the one-command rollback.
 
 See also: [[18-GKE-Fundamentals]], [[20-VPC-Networking]]

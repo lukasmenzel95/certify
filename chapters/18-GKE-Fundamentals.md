@@ -72,6 +72,42 @@ Both are pod-level scaling mechanisms, distinct from the node-level **cluster au
 - **HPA and VPA should generally not both manage CPU on the same workload simultaneously** — they can fight each other, since HPA reacts to CPU utilization percentage while VPA is busy changing the CPU request the percentage is measured against. A common safe pattern is VPA on memory only, paired with HPA on CPU or custom metrics.
 - This directly matches exam-guide language about "Managing Horizontal and Vertical autoscaling configurations" for GKE — expect a scenario question where the underlying problem is "our pods' CPU/memory limits don't match real usage" (→ VPA) versus "we need to handle more traffic by running more pod copies" (→ HPA).
 
+## Cluster networking and access modes
+
+- **VPC-native (alias IP) clusters** are the default and recommended mode: Pod and Service IPs come from **secondary IP ranges** on the cluster's subnet, so Pod addresses are real, routable VPC addresses. This is what makes Pod IPs visible to VPC firewall rules, VPC Peering, Cloud NAT, and Private Google Access. The legacy alternative, **routes-based** clusters, uses custom static routes and is not recommended. A requirement that "Pod IPs must stay on internal VPC ranges" is asking for a **VPC-native** cluster.
+- **Private cluster** — nodes have no external IPs, and the control plane is reachable on a private endpoint. Outbound internet access then needs **Cloud NAT**, and access to Google APIs needs **Private Google Access**.
+- **Authorized networks** — an allowlist of source CIDR ranges permitted to reach the cluster's control-plane endpoint. This is the recommended way to restrict who can run `kubectl` against a cluster, and pairs with a private cluster for the tightest posture.
+- **Network Policy** must be enabled on the cluster before Kubernetes `NetworkPolicy` objects take effect; without it, all Pods can reach all other Pods (see [[19-Kubernetes-Core-Concepts]]).
+- **Workload Identity** is the recommended way for Pods to authenticate to Google Cloud APIs — it binds a Kubernetes ServiceAccount to a Google service account and issues short-lived credentials, removing exported key files entirely (see [[33-Security-and-Governance-Services]]).
+
+## Node lifecycle: upgrades, repair, and upgrade strategies
+
+- **Node auto-upgrade** keeps node pools aligned with the control-plane version and applies **security patches automatically** — the answer to "nodes must receive security patches within N days and stay on a supported version with no manual work." It's enabled by default for clusters on a release channel.
+- **Node auto-repair** recreates nodes that report unhealthy or fail consecutive health checks.
+- **Maintenance windows and exclusions** control when automatic upgrades may run.
+- **Upgrade strategies** for a node pool:
+  - **Surge upgrade** (default) — `max-surge` extra nodes are created and `max-unavailable` existing nodes are drained at a time. Same mental model as a MIG rolling update: surge up first to avoid losing capacity.
+  - **Blue/green upgrade** — an entire parallel set of new-version nodes is created, workloads are shifted, and the old nodes are drained only after validation. Slower and uses more resources, but gives a fast rollback.
+  - **Manual migration to a new node pool** — create a node pool on the target version, cordon and drain the old pool in phases, then delete it. This is the answer when a question emphasises **minimal disruption and maximum control** over a production upgrade, because you control the pace and can stop at any point.
+- Clusters with fewer than three nodes risk downtime during upgrades because there's nowhere to reschedule Pods.
+
+## Cluster and workload autoscaling — which knob for which symptom
+
+| Symptom | Mechanism |
+|---|---|
+| More traffic than current replicas can serve | **Horizontal Pod Autoscaler** (more Pod replicas) |
+| Pods' CPU/memory requests don't match real usage | **Vertical Pod Autoscaler** (resize requests/limits) |
+| Pods are Pending because no node has room | **Cluster Autoscaler** (add/remove nodes in a pool, e.g. 4→40) |
+| Pending Pods need a shape no existing node pool provides | **Node Auto-Provisioning** (create a whole new node pool) |
+
+A burst scenario that needs both more nodes *and* right-sized Pods is answered by **Cluster Autoscaler together with VPA**; a plain "scale nodes from 4 to 40" is the **node pool autoscaler** alone.
+
+## Getting a workload onto GKE
+
+The end-to-end flow the exam expects: write a **Dockerfile** → build an image → push it to **Artifact Registry** (or the older Container Registry) → write a **Deployment** manifest referencing that image → `kubectl apply -f deployment.yaml` → expose it with a **Service**. Off-the-shelf software (Jenkins, for example) follows the same path using the vendor's official public image, referenced directly from a Deployment manifest.
+
+Before any `kubectl` command works you must fetch credentials: `gcloud container clusters get-credentials CLUSTER --region=REGION`.
+
 ## Exam-relevant takeaways
 
 - Autopilot = no node management, simplest operationally; Standard = full node pool control — a likely direct scenario-question pairing.
@@ -82,5 +118,11 @@ Both are pod-level scaling mechanisms, distinct from the node-level **cluster au
 - HPA scales replica count based on utilization; VPA resizes CPU/memory requests based on historical usage — running both on the same metric for the same workload is a known anti-pattern.
 - Autopilot bills **per Pod**; Standard bills for **all provisioned node capacity** regardless of use — a direct cost-model contrast likely to appear in a "which is cheaper for this workload" scenario.
 - Node Auto Provisioning extends cluster autoscaling by creating new node pools on demand, not just resizing existing ones — the piece that completes GKE's "4-way" autoscaling story (HPA, VPA, Cluster Autoscaler, NAP).
+
+- **VPC-native (alias IP)** clusters keep Pod IPs on real VPC ranges — the answer to "Pod IPs must stay internal"; pair with **Network Policy** for pod-level traffic control and a **private cluster + authorized networks** to lock down the control plane.
+- **Workload Identity** is the recommended, keyless way for Pods to call Google Cloud APIs.
+- **Node auto-upgrade** satisfies "patch nodes automatically within N days"; **node auto-repair** handles unhealthy nodes; for a minimal-disruption production version bump, creating a **new node pool and migrating workloads in phases** is the controlled answer.
+- Four autoscalers, four symptoms: HPA (need more replicas), VPA (requests mis-sized), Cluster Autoscaler (Pods pending, need nodes), Node Auto-Provisioning (need a node pool that doesn't exist yet).
+- `gcloud container clusters get-credentials` is mandatory before `kubectl`; the deploy path is Dockerfile → image → Artifact Registry → Deployment manifest → `kubectl apply`.
 
 See also: [[17-VM-Manager]], [[09-Cloud-Run-and-Functions]]

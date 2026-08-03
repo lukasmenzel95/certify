@@ -79,6 +79,28 @@ A single console with four modules for GCP network visibility, monitoring, and t
 - **Serverless VPC Access connector**: bridges the separate logical network that App Engine/Cloud Functions/Cloud Run live on into a specific VPC network, so serverless workloads can reach VM IPs, Memorystore, and other VPC-internal resources. A connector is scoped to **one VPC network** and one region, has a configurable min/max bandwidth (200–1,000 Mbps), and can be shared across multiple apps/functions in that same region. Note: using a connector does **not** place the serverless service *inside* the VPC — you still need to separately restrict public ingress to that service via its own access controls.
 - **Cloud Run private networking**: by default Cloud Run resources aren't attached to any VPC. Outbound (egress) traffic into a VPC requires either **Direct VPC egress** or a Serverless VPC Access connector. Inbound (ingress) access to a Cloud Run service from inside a VPC can go through Private Google Access (resolves the default `run.app` URL, but the source IP shows as `0.0.0.0` in logs), a **Private Service Connect** endpoint (gives it a real internal IP), or an internal Application Load Balancer if load-balancing features are needed. Setting a Cloud Run service's ingress to `internal` restricts it to traffic from the same project/Shared VPC/VPC-SC perimeter — with specific extra configuration required for traffic arriving from other Cloud Run services, App Engine, or other Google Cloud services.
 
+## Hybrid connectivity options — choosing between them
+
+Four ways to reach Google from on-premises, and questions distinguish them by **bandwidth, latency predictability, encryption, and whether they reach your VPC or only Google's public APIs**:
+
+| Option | Reaches | Typical capacity | Encrypted by default | Chosen when |
+|---|---|---|---|---|
+| **Cloud VPN** (HA VPN / Classic VPN) | Your VPC, over the **public internet** | ~3 Gbps per tunnel (aggregate with multiple tunnels) | **Yes** — IPsec | Fast, cheap, low-maintenance private connectivity; encryption is a hard requirement; bandwidth needs are modest |
+| **Dedicated Interconnect** | Your VPC, over a **direct physical cross-connect** to Google | 10 or 100 Gbps circuits, bundled up to 8 (80–200 Gbps) | **No** (add MACsec or VPN over Interconnect) | Very high, predictable throughput and **consistently low latency**; you can colocate equipment in a Google peering facility |
+| **Partner Interconnect** | Your VPC, via a **service provider's** network | 50 Mbps – 50 Gbps per attachment | No | You can't reach a Google colocation facility, or need less than a full 10 Gbps circuit; latency is less predictable because of the extra hop |
+| **Direct / Carrier Peering** | Google's **public APIs and services only** — *not* your VPC's private ranges | Varies | No | Optimising access to Google public endpoints; never the answer for private VPC connectivity |
+
+Decision shortcuts the exam relies on:
+
+- "Fast and secure, minimal maintenance and cost" → **Cloud VPN**. Interconnect is faster but means a physical cross-connect, lead time, and much higher cost that the scenario didn't ask for.
+- "Sub-5 ms latency and ~80 Gbps aggregate" → **Dedicated Interconnect**. Partner Interconnect can reach high bandwidth but the provider hop makes strict latency targets unpredictable; Cloud VPN can't hit that bandwidth and can't guarantee latency over the public internet.
+- "Encrypted site-to-site link **and** routes must update automatically as we add subnets" → **HA VPN paired with Cloud Router using BGP**. Classic VPN with static routes fails the automatic-route requirement; Dedicated Interconnect alone isn't encrypted.
+- Both Interconnect flavours **require Cloud Router** for BGP; HA VPN requires it too, Classic VPN only optionally.
+- **Global dynamic routing mode** on the VPC propagates BGP-learned routes across all regions; regional mode keeps them in the attachment's own region.
+- **Network Connectivity Center** provides hub-and-spoke topologies for connecting many sites through Google's backbone.
+
+Bulk *data migration* is a separate question from connectivity: for a one-time move of petabyte-scale data, **Transfer Appliance** beats building network capacity (see [[26-Data-Analytics-and-ETL-Services]]) — Interconnect is an ongoing network product, not a migration tool.
+
 ## Exam-relevant takeaways
 
 - Cloud Router manages BGP sessions only — it does not forward packets itself.
@@ -89,5 +111,9 @@ A single console with four modules for GCP network visibility, monitoring, and t
 - VPC Flow Logs sampling is asymmetric with firewall rules: denied ingress isn't logged, denied egress still is.
 - Private Google Access is for reaching **Google APIs** without a public IP; it is not general internet access — that's what Cloud NAT is for.
 - Serverless VPC Access connector ≠ putting the serverless service inside the VPC — it only opens an egress path; ingress security is still a separate concern.
+
+- Hybrid connectivity by requirement: encrypted + cheap + low-maintenance → **Cloud VPN**; very high, predictable bandwidth with sub-5ms latency → **Dedicated Interconnect**; can't colocate or need sub-10 Gbps → **Partner Interconnect**; Google public APIs only → **Direct/Carrier Peering** (never for private VPC access).
+- Interconnect is not encrypted by default; "encrypted **and** routes update automatically" → **HA VPN + Cloud Router with BGP**, not Classic VPN with static routes.
+- Cloud Router is required for Interconnect and HA VPN; global dynamic routing mode propagates learned routes across regions.
 
 See also: [[20-VPC-Networking]], [[16-Load-Balancing]], [[00-Executive-Summary]]

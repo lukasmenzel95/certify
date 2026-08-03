@@ -102,6 +102,24 @@ Alongside the predefined machine types (E2, N2, N2D, C2, C3, M-series, etc.), Co
 - **Sole tenancy** is incompatible with shared-core machine types (makes sense — shared-core is definitionally multi-tenant).
 - Three ways to pay less than on-demand, each with a different trade-off: **sustained-use discounts** (automatic, no commitment — kick in just from running an instance for a large chunk of the month), **committed-use discounts** (you commit upfront to 1 or 3 years of usage for a bigger discount, no other trade-off), and **Spot VMs** (biggest discount, up to ~80% off, but can be reclaimed at any time — batch/fault-tolerant workloads only).
 
+## Availability policy and deletion protection
+
+Three per-instance settings that sound similar and are frequently offered as each other's distractors:
+
+| Setting | What it actually does |
+|---|---|
+| **Automatic restart** (availability policy) | Compute Engine automatically restarts the VM after a **crash or host-reported error** — i.e. a non-user-initiated stop. On by default for standard VMs. This is the answer for "restart the VM automatically if the system crashes." |
+| **On host maintenance** | What happens during **planned Google maintenance**: `MIGRATE` (default — live migration, no reboot) or `TERMINATE` (the VM is stopped, then restarted if automatic restart is on). Changing this to TERMINATE *increases* downtime; it is not a crash-recovery feature. |
+| **Deletion protection** | A flag on the instance that makes `delete` calls fail until it is cleared. The targeted, recommended answer for "prevent accidental deletion of a specific VM." It has no effect on crashes, and it's per-instance — unlike a project-wide IAM deny, which is blunt and disruptive. |
+
+Note that **Spot/Preemptible VMs cannot use live migration and are not automatically restarted** when Google reclaims them — which is precisely why they're unsuitable for a critical always-on service, however cheap.
+
+Related: a MIG's **autohealing** replaces an unhealthy instance with a *new* one (see [[15-Instance-Templates-and-Groups]]); it does not protect an individual VM from deletion and is not a substitute for deletion protection.
+
+## Preemptible vs. Spot
+
+Preemptible VMs are the older generation of the same idea; **Spot VMs** are the current name and the one to prefer in answers. Both offer up to ~60–91% off on-demand, can be reclaimed with 30 seconds' notice, and suit fault-tolerant, checkpointed, interruption-tolerant work: batch analytics, rendering, CI, Dataproc worker nodes. The legacy preemptible variant additionally had a hard **24-hour** maximum lifetime; Spot VMs have no fixed limit but no runtime guarantee either. Either name in an answer option is signalling the same trade-off.
+
 ## Exam-relevant takeaways
 
 - Region/zone choice is permanent per-instance; migrating regions = launching new instances.
@@ -113,5 +131,8 @@ Alongside the predefined machine types (E2, N2, N2D, C2, C3, M-series, etc.), Co
 - Match the scenario to a **machine family**, not just a machine type: memory-heavy DB → memory-optimized; HPC/single-threaded → compute-optimized; ML/parallel workloads → accelerator-optimized; everything else → general-purpose.
 - Live migration = maintenance-time host moves happen without a reboot, by default — a likely "does my VM go down during Google maintenance" distractor.
 - Sustained-use (automatic) vs. committed-use (upfront 1-3yr commitment) vs. Spot (biggest discount, reclaimable) — three distinct cost levers, not variations of the same thing.
+
+- **Automatic restart** = recover from crashes/host errors; **on host maintenance (migrate vs. terminate)** = behaviour during planned maintenance; **deletion protection** = block accidental deletion. Three separate settings, routinely offered as each other's distractors.
+- Spot/Preemptible VMs are neither live-migrated nor auto-restarted when reclaimed — never the answer for a critical always-on service.
 
 See also: [[13-Block-Storage]], [[05-Service-Accounts]]

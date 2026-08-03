@@ -103,6 +103,34 @@ All Cloud Storage data is encrypted at rest **by default**, with no setup requir
 - **CSEK (customer-supplied encryption keys)** — you supply and hold the key yourself; Google is no longer the root of trust. More control, but also more risk: **if you lose the key, Google cannot recover your data.**
 - These aren't all-or-nothing — mix default encryption for most workloads with CMEK/CSEK only on the specific buckets that need it.
 
+## Choosing a storage class and lifecycle plan
+
+Class selection follows access frequency directly, and the minimum storage durations are the trap:
+
+| Access pattern | Class | Minimum duration |
+|---|---|---|
+| Frequent / active | Standard | none |
+| ~Monthly (backups, recent archives) | Nearline | 30 days |
+| ~Quarterly (DR backups, "read a few times a year") | Coldline | 90 days |
+| ~Yearly or less (compliance retention, 7–11 year records) | Archive | 365 days |
+
+"Disaster-recovery backups read about once every three months" → **Coldline**. "Regulatory records kept 11 years, almost never read, slow retrieval acceptable" → **Archive**. Deleting an object before its class's minimum duration still bills the full minimum, which is why moving short-lived data to Archive can cost *more*.
+
+Typical multi-stage lifecycle answers chain conditions on **age**:
+
+- Frequently read for 30–45 days, then rarely: Standard → Nearline (or Coldline) at 30/45 days.
+- Long compliance retention: Standard → Nearline (30d) → Coldline (365d) → Archive → delete at the retention limit.
+- Versioned buckets: a rule with `isLive: false` / "noncurrent" conditions transitions or expires **only non-current versions** (e.g. move noncurrent versions to Nearline after 30 days), leaving the live object untouched — that's the mechanism for controlling version sprawl.
+
+Lifecycle rules combine conditions (age, creation date, `numNewerVersions`, storage class, prefix/suffix, live vs. noncurrent) with an action (`SetStorageClass`, `Delete`, `AbortIncompleteMultipartUpload`). Remember changes can take up to 24 hours to take effect, and that **Autoclass** is the hands-off alternative when access patterns are unknown.
+
+## Granting access — which role, which mechanism
+
+- Handing bucket-and-object administration to colleagues → **`roles/storage.admin`** (Storage Admin). See [[30-Predefined-IAM-Role-Reference]] for the full object-role ladder (`objectViewer` / `objectCreator` / `objectAdmin` / `admin`).
+- Sharing one sensitive object with an **external party who has no Google account**, expiring automatically → a **signed URL** with the desired lifetime (`gcloud storage sign-url --duration=4h`). It is more secure and fewer steps than making the object public, and it beats creating a temporary account.
+- Constraining an **upload** (content type, size, expiry) → a **signed policy document**.
+- Standing access for Google identities → **IAM**, bound at bucket level when the scenario names one bucket.
+
 ## Exam-relevant takeaways
 
 - Know the four storage classes plus their **minimum storage duration** (0 / 30 / 90 / 365 days) — a frequently tested detail per the course.
@@ -116,5 +144,9 @@ All Cloud Storage data is encrypted at rest **by default**, with no setup requir
 - Object versioning + lifecycle rules together = the standard pattern for retaining history without unbounded storage growth.
 - Storage Transfer Service = the managed tool for both cross-cloud/on-premises ingestion and cross-region/bucket-to-bucket replication; **Transfer Appliance** is the offline/physical-shipping option for very large datasets.
 - Encryption is on by default; CMEK (Google keeps root of trust, you control rotation) vs. CSEK (you hold the key, more risk) is the exam-relevant distinction if a question asks about extra encryption control.
+
+- Map access frequency to class: monthly → Nearline (30d min), quarterly → **Coldline** (90d min), yearly/compliance → **Archive** (365d min). Early deletion still bills the full minimum.
+- Multi-stage lifecycle chains on object **age** are the standard cost answer; `numNewerVersions`/noncurrent conditions target only non-live versions in a versioned bucket.
+- Handing over bucket administration → `roles/storage.admin`. Sharing one object with a non-Google external party, auto-expiring → a **signed URL**.
 
 See also: [[13-Block-Storage]], [[12-BigQuery-Firebase-PubSub]]

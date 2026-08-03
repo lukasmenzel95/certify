@@ -62,6 +62,25 @@ For workloads needing more advanced file storage/volume management than plain bl
 - **Partner solutions**: NetApp ONTAP, Nasuni Cloud File Storage, Syscom storage powered by IBM.
 - Use when: you have large-scale storage needs and want Google or a partner handling storage operations, or you need flexibility/features beyond basic Compute Engine persistent disk.
 
+## Bigtable schema design and hotspotting
+
+Bigtable performance is dominated by **row key design**, and this is genuinely testable because it's the most common real-world Bigtable failure mode.
+
+- Rows are stored **lexicographically sorted by row key** and split into tablets by contiguous key ranges. A key design that concentrates writes or reads into a narrow, contiguous key range sends all that traffic to a single tablet on a single node — a **hotspot** — while the rest of the cluster sits idle.
+- Classic hotspot causes: a **monotonically increasing** key (raw timestamp or sequential ID) puts every new write at the end of the keyspace; a low-cardinality prefix (e.g. a status field) buckets everything into a handful of ranges.
+- Standard remedies: **field promotion** (put a high-cardinality identifier such as device/user ID *before* the timestamp), **salting** (prefix with a hash bucket), and **reversing** a timestamp so recent rows spread out. Design keys so related data you read together stays contiguous, but writes spread across the keyspace.
+- **Key Visualizer** is the diagnostic tool: it renders a heatmap of read/write activity across the row-key space over time, so you can identify exactly which contiguous key ranges are hot. When a scenario says "read latency clusters around certain row key ranges during busy periods and we need to pinpoint where," **Key Visualizer** is the answer — then adjust key design/access pattern. It's available automatically for tables above a modest size threshold, at no extra cost.
+- Other tuning levers: keep tables **wide and sparse** rather than deeply nested, keep row sizes under ~100 MB (ideally under 10 MB), and remember that a single node delivers roughly **10,000 ops/second**, so a throughput requirement divided by 10,000 gives a first-pass node count.
+
+## Choosing Bigtable — the workload fingerprint
+
+Bigtable is the answer when a scenario combines **very high sustained write rate**, **single-digit-millisecond latency**, **non-relational/wide-column or time-series data**, and **scale into the terabytes-to-petabytes**. Typical giveaway phrasings: tens of thousands of writes per second from IoT/vehicle/device telemetry, clickstream or gameplay event ingestion for near-real-time leaderboards, financial tick data, and "schema may change over time." Contrast it with the neighbours:
+
+- **BigQuery** — analytical SQL over large datasets, but not a low-latency operational store for single-row lookups.
+- **Firestore** — document model, real-time client sync, mobile/web-first; far lower write ceiling than Bigtable.
+- **Cloud SQL / Spanner** — relational and transactional; Spanner scales globally but costs substantially more and is aimed at strongly-consistent transactions rather than raw telemetry ingest.
+- **Memorystore** — sub-millisecond cache, but in-memory and not durable at petabyte scale.
+
 ## Exam-relevant takeaways
 
 - AlloyDB vs. Spanner vs. Cloud SQL: AlloyDB = enterprise Postgres-compatible performance tier; Spanner = global horizontal scale + strong consistency; Cloud SQL = simplest/cheapest, most hands-on management.
@@ -69,5 +88,9 @@ For workloads needing more advanced file storage/volume management than plain bl
 - Managed file storage services are a distinct category from block storage (persistent disk) — know that Filestore/NetApp/etc. exist as an alternative when you need shared file-system semantics rather than a disk attached to one VM.
 - Bigtable's SLA scales with replication topology: 99.9% (1 cluster) → 99.99% (2 clusters) → 99.999% (3+ regions) — a clean, memorizable ladder likely to show up as a direct number-matching question.
 - More clusters = better read latency/throughput (via multi-cluster routing) but **not** better write throughput — writes must replicate everywhere regardless of cluster count.
+
+- Bigtable performance is decided by **row key design**; monotonically increasing keys (raw timestamps, sequential IDs) create hotspots. Fix with field promotion, salting, or reversed timestamps.
+- **Key Visualizer** is the tool for pinpointing which contiguous row-key ranges are hot — the answer whenever a scenario describes latency clustering around certain key ranges.
+- The Bigtable fingerprint is: very high sustained writes + single-digit-ms latency + non-relational/time-series + TB-to-PB scale. Telemetry, clickstream, leaderboards, tick data.
 
 See also: [[10-Managed-Databases]], [[12-BigQuery-Firebase-PubSub]]

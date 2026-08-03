@@ -32,7 +32,11 @@ const CHAPTERS = [
   { slug:"26-Data-Analytics-and-ETL-Services", title:"Chapter 26 — Data Analytics & ETL Pipeline Services" },
   { slug:"27-Advanced-Networking-and-Connectivity", title:"Chapter 27 — Advanced Networking & Connectivity Services" },
   { slug:"28-Compute-Hardening-and-Specialized-Instances", title:"Chapter 28 — Compute Hardening & Specialized Instances" },
-  { slug:"29-Specialized-Platform-Services", title:"Chapter 29 — Specialized Platform Services" }
+  { slug:"29-Specialized-Platform-Services", title:"Chapter 29 — Specialized Platform Services" },
+  { slug:"30-Predefined-IAM-Role-Reference", title:"Chapter 30 — Predefined IAM Role Reference" },
+  { slug:"31-gcloud-CLI-and-Command-Reference", title:"Chapter 31 — gcloud, kubectl & CLI Command Reference" },
+  { slug:"32-Reliability-DR-and-Deployment-Strategies", title:"Chapter 32 — Reliability, DR & Deployment Strategies" },
+  { slug:"33-Security-and-Governance-Services", title:"Chapter 33 — Security & Governance Services" }
 ];
 const CHAPTER_SLUGS = new Set(CHAPTERS.map(c => c.slug));
 // Short titles (prefix like "Chapter 12 — " trimmed) for inline wikilink display text.

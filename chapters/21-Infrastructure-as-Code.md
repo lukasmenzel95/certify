@@ -44,11 +44,43 @@ Managing and provisioning cloud resources through machine-readable definition fi
 - Sensitive data (credentials, etc.) can be stored using standard Kubernetes **Secrets**.
 - Relevant mainly if your organization is already Kubernetes-centric and wants one consistent manifest-driven workflow spanning both cluster and cloud-resource management.
 
+## Command reference for both tools
+
+Even though Deployment Manager is legacy, its command surface is still heavily represented in question banks — and the distinctions between subcommands are exactly what's being tested.
+
+**Cloud Deployment Manager** (YAML configuration, `gcloud`-only, no console upload):
+
+| Command | Purpose |
+|---|---|
+| `gcloud deployment-manager deployments create NAME --config config.yaml` | Create a new deployment from a config |
+| `gcloud deployment-manager deployments update NAME --config config.yaml` | **Apply an updated configuration to an existing deployment**, in place and without recreating unchanged resources — the answer for "roll out config changes to production with no service interruption" |
+| `... create/update NAME --config config.yaml --preview` | Stage the change without committing it, so you can inspect how interdependent resources would be created/updated. Commit with a follow-up `update NAME` (no config), or discard with `delete`. **This is the fastest way to confirm a complex template's dependencies resolve before touching the project.** |
+| `gcloud deployment-manager resources list \| describe` | Inspect the resources belonging to a deployment |
+| `gcloud deployment-manager deployments delete NAME` | Tear the deployment down |
+
+A deployment groups related resources so they are created, updated, and deleted **as a single unit** — that "manage related resources together as one deployment" framing also describes how **Cloud Foundation Toolkit** templates are meant to be used.
+
+**Terraform** verb sequence, which questions test by name:
+
+| Command | Purpose |
+|---|---|
+| `terraform init` | Download providers/modules, initialise the working directory and backend |
+| `terraform plan` | **Preview exactly what will change** — no resources are touched |
+| `terraform apply` | Execute the plan |
+| `terraform destroy` | Tear everything in the state down |
+| `terraform fmt` / `validate` | Format and syntax/consistency check |
+
+For multi-environment provisioning (dev/QA/UAT/prod on a release cadence), the recommended shape is **reusable Terraform modules plus per-environment variable files** (`.tfvars`) and separate state per environment — one template, parameterised, rather than four hand-maintained copies. Google's published **blueprint modules** are the starting point, and remote state in a Cloud Storage bucket with state locking is the standard team setup.
+
 ## Exam-relevant takeaways
 
 - Deployment Manager is Google's legacy native IaC tool and is **being retired in favor of Infrastructure Manager** — don't expect it to be the "correct answer" going forward; Terraform is the practical default across the ecosystem.
 - Terraform = cloud-agnostic, declarative, HCL-based, uses `plan`/`apply` workflow — know this vocabulary.
 - Cloud Foundation Toolkit = curated best-practice templates (mostly Terraform now), not a tool in itself.
 - Config Connector = manage GCP resources via Kubernetes manifests/RBAC — a niche but exam-mentionable option for Kubernetes-native shops.
+
+- `gcloud deployment-manager deployments update --config` applies changes to an existing deployment in place; adding `--preview` verifies that interdependent resources resolve before anything is committed.
+- Terraform's sequence is `init` → `plan` (preview only) → `apply` → `destroy`; multi-environment provisioning means reusable modules plus per-environment `.tfvars`, not copies of the config.
+- A Deployment Manager deployment (and a Cloud Foundation Toolkit template) manages a set of related resources **as a single unit**.
 
 See also: [[20-VPC-Networking]], [[18-GKE-Fundamentals]], [[07-GCP-Interfaces]]

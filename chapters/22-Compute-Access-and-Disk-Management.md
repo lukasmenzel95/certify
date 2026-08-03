@@ -60,6 +60,31 @@ The console offers several disk-duplication actions that sound similar but serve
 - **Create image**: captures a single disk (not a whole instance) as a reusable image — useful when you specifically want to reproduce just that one disk rather than an entire VM's disk set; supports multi-region distribution and **image families** (referencing a family always resolves to its latest non-deprecated image).
 - **Create machine image**: captures an **entire instance**, including all attached disks (not just one) — restoring from it recreates every disk that was attached at capture time, with data intact.
 
+## SSH access without pre-existing keys
+
+A common scenario: "no one has any SSH keys on this instance — how do you connect?" Both of these work out of the box, because each **generates a key pair and injects the public key** into instance/project metadata (or uses OS Login if it's enabled):
+
+- The **Cloud Console's browser SSH button** ("SSH" in the VM list / Connect column).
+- **`gcloud compute ssh INSTANCE`** from any authenticated shell, including Cloud Shell.
+
+Neither requires you to have created a key beforehand. Additional flags: `--tunnel-through-iap` forces IAP TCP forwarding (mandatory when the VM has no external IP — see [[27-Advanced-Networking-and-Connectivity]]), and `--internal-ip` connects over the internal address from within the VPC.
+
+Distractors to reject: a load balancer is not a remote-access mechanism, and **RDP is for Windows** — it is not the login path for a Linux VM.
+
+For a fleet where security needs to trace *who* accessed *which* instance, the recommended approach is **OS Login with per-user keys tied to Google identities**, granting `roles/compute.osLogin` (or `roles/compute.osAdminLogin` for sudo) to a **Google Group** — access is then revoked by removing group membership, and every session is attributable in the audit logs. Manually distributing and rotating shared SSH keys is the anti-pattern.
+
+## Snapshots are global resources
+
+A persistent disk snapshot is a **global** resource, not a zonal one. That single fact drives the standard answer to "duplicate this VM into another zone (or region) with the fewest steps":
+
+1. Take a snapshot of the source VM's boot disk.
+2. Create a **new disk from that snapshot directly in the target zone**.
+3. Launch a VM from that disk with matching machine type/metadata.
+
+There is no "move a disk between zones" operation, so restoring into the source zone and then trying to relocate it is strictly more work. Building an instance template and MIG is over-engineering when the requirement is to clone one VM. Live migration is unrelated — it only moves a running VM between hosts *within* a zone during maintenance.
+
+Snapshots are also **incremental** after the first one (only changed blocks are stored, though you can delete any snapshot safely — Google reconciles the chain), and they can be copied to other regions and used to create images.
+
 ## Exam-relevant takeaways
 
 - OS Login = IAM-driven SSH access management; know it eliminates manual SSH key distribution and is controlled via the Compute OS (Admin) Login IAM roles.
@@ -68,5 +93,9 @@ The console offers several disk-duplication actions that sound similar but serve
 - `nofail` in `/etc/fstab` is a critical safety net when persisting a disk mount — omitting it risks the VM failing to boot.
 - Standard/Archive snapshots are decoupled from the source disk's lifecycle; Instant snapshots are not (deleted with the disk) — a likely exam trade-off question (speed vs. durability of the backup).
 - Restoring a snapshot always means creating a new disk from it, not reverting the existing disk in place.
+
+- Both the console SSH button and `gcloud compute ssh` **auto-generate and inject a key**, so "nobody has existing SSH keys" never rules them out. RDP is Windows-only; a load balancer is not an access method.
+- For an auditable fleet, grant `roles/compute.osLogin` / `osAdminLogin` to a **Google Group** with OS Login enabled — revocation is a membership change and every session is attributable.
+- **Snapshots are global resources**, which is why "snapshot the boot disk → create a disk from it in the target zone → launch a VM" is the fewest-steps way to duplicate a VM into another zone. There is no cross-zone disk move.
 
 See also: [[13-Block-Storage]], [[14-Compute-Engine-VM-Config]], [[05-Service-Accounts]]
