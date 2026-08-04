@@ -283,7 +283,7 @@ function perSourceStats(){
 }
 
 // ---------------- view switching ----------------
-const views = ["home","quiz","results","stats","bank","chapters"];
+const views = ["home","quiz","results","stats","bank","chapters","learn"];
 function showView(name){
   views.forEach(v=>{
     document.getElementById("view-"+v).classList.toggle("hidden", v!==name);
@@ -295,6 +295,7 @@ function showView(name){
   if(name==="bank") renderBank();
   if(name==="home") renderHome();
   if(name==="chapters") renderChapters();
+  if(name==="learn") renderLearn();
 }
 document.querySelectorAll(".tab-btn").forEach(b=>{
   b.addEventListener("click", ()=>showView(b.dataset.view));

@@ -15,6 +15,7 @@
   </div>
   <nav class="tabs">
     <button class="tab-btn active" data-view="home">Practice</button>
+    <button class="tab-btn" data-view="learn">Learn</button>
     <button class="tab-btn" data-view="stats">Stats</button>
     <button class="tab-btn" data-view="bank">Question Bank</button>
     <button class="tab-btn" data-view="chapters">Reading</button>
@@ -218,11 +219,19 @@
     </div>
   </section>
 
+  <!-- ================= LEARN ================= -->
+  <section id="view-learn" class="view hidden">
+    <div id="learnBody" class="learn-body"></div>
+  </section>
+
 </main>
 
 <script src="vendor/marked.min.js"></script>
 <script src="chapters.js"></script>
 <script src="questions.js"></script>
+<script src="learn-data.js"></script>
+<script src="learn-refs.js"></script>
 <script src="app.js"></script>
+<script src="learn.js"></script>
 </body>
 </html>
